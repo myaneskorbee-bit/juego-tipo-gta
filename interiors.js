@@ -173,7 +173,7 @@ export function createControl() {
   return {
     scene, kind: 'ctc', W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, seats, mons,
     wall: { cv, tex }, spawn: { x: 0, z: D / 2 - 2 },
-    acts: [{ id: 'ticket', x: W / 2 - 4.6, z: 5, name: 'Comprar un billete (taquilla)' }, { id: 'chief', x: 0, z: -1.9, name: 'Hablar con la jefa de circulación' }, { id: 'cams', x: -W / 2 + 4, z: -2, name: 'Cambiar las cámaras' }],
+    acts: [{ id: 'ticket', x: W / 2 - 4.6, z: 5, name: 'Comprar un billete (taquilla)' }, { id: 'chief', x: 0, z: -1.9, name: 'Hablar con la jefa de circulación' }, { id: 'cams', x: -W / 2 + 4, z: -2, name: 'Ver las cámaras de las estaciones en directo' }, { id: 'wall', x: 0, z: -6.6, name: 'Mirar la pantalla gigante de cerca' }, { id: 'hold', x: -3.5, z: 1.7, name: 'Ordenador: retener 20 s el tren que está en el andén' }, { id: 'go', x: 3.5, z: 1.7, name: 'Ordenador: dar salida al tren del andén' }],
     collide(o, rad) {
       o.x = Math.max(-W / 2 + rad + .3, Math.min(W / 2 - rad - .3, o.x)); o.z = Math.max(-D / 2 + rad + .5, Math.min(D / 2 - rad - .1, o.z));
       for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }

@@ -84,6 +84,13 @@ export function createSfx(AC) {
         for (const fr of notes) if (fr) { const o = AC.createOscillator(); o.type = k === 'train' || k === 'truck' || k === 'bus' ? 'sawtooth' : 'square'; o.frequency.value = fr * (1 + (Math.random() - .5) * .02); o.connect(f); o.start(t); o.stop(t + len + .1); }
       }
     },
+    // público de la plaza: ovación (ruido filtrado que sube y baja, con un «o-lé» grave de fondo)
+    cheer(v = 1) {
+      const t = AC.currentTime, g = AC.createGain(), f = filt('bandpass', 750, .6, g); g.connect(out);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22 * v, t + .25); g.gain.setValueAtTime(.22 * v, t + .9); g.gain.exponentialRampToValueAtTime(.001, t + 2.2);
+      const s = AC.createBufferSource(); s.buffer = nb; s.connect(f); s.start(t, Math.random()); s.stop(t + 2.3);
+      for (const [f0, d] of [[220, 0], [262, .32]]) { const o = AC.createOscillator(), og = AC.createGain(); o.type = 'sawtooth'; o.frequency.value = f0; og.gain.setValueAtTime(0, t + d); og.gain.linearRampToValueAtTime(.05 * v, t + d + .05); og.gain.linearRampToValueAtTime(0, t + d + .4); o.connect(filt('lowpass', 900, 1, og)); og.connect(out); o.start(t + d); o.stop(t + d + .45); }
+    },
     crash(v) { burst(0, 0, .25 + v * .02, Math.min(.5, v * .04), 'noise', 900); burst(120, 40, .2, Math.min(.35, v * .03), 'sine'); },
     thud() { burst(140, 50, .15, .3, 'sine'); burst(0, 0, .08, .15, 'noise', 500); },
     coin() { burst(880, 1320, .12, .12, 'triangle'); setTimeout(() => burst(1320, 1760, .15, .1, 'triangle'), 90); },
