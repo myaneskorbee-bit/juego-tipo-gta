@@ -121,3 +121,63 @@ export function createCell() {
     tick() { },
   };
 }
+
+// Estación Central · sala de control de trenes (CTC): pantalla gigante con la posición de los trenes,
+// puestos de operadores con ordenadores, monitores de las cámaras de las estaciones y la taquilla
+export function createControl() {
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#0d1118');
+  scene.add(new THREE.HemisphereLight(0xdfe8ff, 0x2a2e36, 1.15));
+  for (const x of [-9, 0, 9]) { const l = new THREE.PointLight(0xcfe0ff, 22, 26, 1.6); l.position.set(x, 4.2, 0); scene.add(l); }
+  const W = 30, D = 20, WH = 5, P = [], solids = [];
+  const box = (sz, p, col, solid = true) => { P.push(part(new THREE.BoxGeometry(...sz), col, { p })); if (solid) solids.push({ x0: p[0] - sz[0] / 2 - .2, x1: p[0] + sz[0] / 2 + .2, z0: p[2] - sz[2] / 2 - .2, z1: p[2] + sz[2] / 2 + .2 }); };
+  P.push(part(new THREE.PlaneGeometry(W, D), '#3a4150', { r: [-Math.PI / 2, 0, 0] }));
+  for (let x = -W / 2 + 1; x < W / 2; x += 2) for (let z = -D / 2 + 1; z < D / 2; z += 2) if ((x + z) % 4 === 0) P.push(part(new THREE.PlaneGeometry(1.96, 1.96), '#434b5c', { p: [x, .004, z], r: [-Math.PI / 2, 0, 0] }));
+  // paredes sólo al fondo y a los lados (la cámara mira desde la puerta)
+  box([W, WH, .3], [0, WH / 2, -D / 2], '#c9ced6', false); box([.3, WH, D], [-W / 2, WH / 2, 0], '#bfc5ce', false); box([.3, WH, D], [W / 2, WH / 2, 0], '#bfc5ce', false);
+  box([W, .25, .35], [0, .12, D / 2], '#9aa1ac', false);
+  box([W, .4, .4], [0, WH - .2, -D / 2 + .2], '#d62828', false); // franja corporativa
+  // marco de la pantalla gigante
+  box([17, 5.1, .2], [0, 2.75, -D / 2 + .25], '#15181f', false);
+  // puestos de operadores: dos filas de tres mesas con dos pantallas cada una
+  const seats = [], deskScr = [];
+  for (const [z, row] of [[-4.2, 0], [.2, 1]]) for (const x of [-7, 0, 7]) {
+    box([4.2, .78, 1.1], [x, .39, z], '#5b6270'); box([4.3, .05, 1.2], [x, .8, z], '#d8dce3', false);
+    for (const s of [-1, 1]) { box([1.3, .8, .08], [x + s * .75, 1.3, z - .35], '#101218', false); box([.12, .35, .12], [x + s * .75, .97, z - .3], '#2a2d33', false); deskScr.push({ x: x + s * .75, y: 1.3, z: z - .3 }); }
+    box([.9, .05, .3], [x, .84, z + .1], '#22252b', false);
+    box([.6, .5, .6], [x, .25, z + 1.15], '#20324d', false); box([.6, .7, .1], [x, .85, z + 1.45], '#20324d', false);
+    seats.push({ x, z: z + 1.15, row });
+  }
+  // monitores de cámaras en la pared izquierda (2 × 3)
+  const mons = [];
+  for (let i = 0; i < 6; i++) { const r = Math.floor(i / 3), c = i % 3, z = -6 + c * 4.3, y = 3.4 - r * 2.2; box([.15, 2, 3.9], [-W / 2 + .2, y, z], '#15181f', false); mons.push({ x: -W / 2 + .3, y, z, w: 3.6, h: 1.8 }); }
+  box([2.5, .9, 8], [-W / 2 + 2.2, .45, -2], '#4a505c'); // mesa de vigilancia
+  // taquilla a la derecha con mostrador y cristal
+  box([1, 1.1, 6], [W / 2 - 3.5, .55, 5], '#7a5a3a'); box([1.1, .06, 6.1], [W / 2 - 3.5, 1.12, 5], '#2a2a2a', false);
+  for (let k = 0; k < 3; k++) box([.05, 1.3, 1.8], [W / 2 - 3.5, 1.8, 3.2 + k * 1.95], '#9fc7d9', false);
+  // plantas y bancos de espera
+  for (const x of [-11, 11]) { box([.7, .7, .7], [x, .35, D / 2 - 1.4], '#7a5a3a'); box([.9, 1.1, .9], [x, 1.2, D / 2 - 1.4], '#3f7a3a', false); }
+  box([5, .5, .8], [5, .3, 7.6], '#2f3a4d'); box([5, .5, .8], [-5, .3, 7.6], '#2f3a4d');
+  scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  // pantalla gigante (se dibuja desde el juego)
+  const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 480; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const big = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 4.95), new THREE.MeshBasicMaterial({ map: tex })); big.position.set(0, 2.75, -D / 2 + .37); scene.add(big);
+  // pantallas de las mesas: esquema de vías verde (estático) y horarios
+  const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160; { const g = sc.getContext('2d'); g.fillStyle = '#071a12'; g.fillRect(0, 0, 256, 160); g.strokeStyle = '#3dff7a'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 80); g.lineTo(246, 80); g.moveTo(60, 80); g.lineTo(90, 40); g.lineTo(180, 40); g.lineTo(210, 80); g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(120, 74, 26, 12); g.fillStyle = '#3dff7a'; g.font = '14px monospace'; for (let i = 0; i < 3; i++) g.fillText('L' + (i + 1) + '  ' + ['VÍA LIBRE', 'OCUPADA', 'EN ANDÉN'][i], 12, 112 + i * 16); }
+  const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.MeshBasicMaterial({ map: st });
+  for (const d of deskScr) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, .7), sm); m.position.set(d.x, d.y, d.z - .01); m.rotation.y = 0; m.position.z = d.z - .04 + .1; scene.add(m); }
+  // carteles
+  const label = (txt, bg, w, h, p, ry) => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = '800 40px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 50, 490); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); m.position.set(...p); m.rotation.y = ry; scene.add(m); };
+  label('TAQUILLA · BILLETES', '#d62828', 3.4, .64, [W / 2 - .2, 3.2, 5], -Math.PI / 2);
+  label('CÁMARAS DE ESTACIONES', '#1f3b99', 4, .75, [-W / 2 + .3, 4.6, -1.7], Math.PI / 2);
+  label('CENTRO DE CONTROL FERROVIARIO', '#15181f', 7, 1.3, [0, .9, D / 2 - .1], Math.PI);
+  return {
+    scene, kind: 'ctc', W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, seats, mons,
+    wall: { cv, tex }, spawn: { x: 0, z: D / 2 - 2 },
+    acts: [{ id: 'ticket', x: W / 2 - 4.6, z: 5, name: 'Comprar un billete (taquilla)' }, { id: 'chief', x: 0, z: -1.9, name: 'Hablar con la jefa de circulación' }, { id: 'cams', x: -W / 2 + 4, z: -2, name: 'Cambiar las cámaras' }],
+    collide(o, rad) {
+      o.x = Math.max(-W / 2 + rad + .3, Math.min(W / 2 - rad - .3, o.x)); o.z = Math.max(-D / 2 + rad + .5, Math.min(D / 2 - rad - .1, o.z));
+      for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }
+    },
+    tick() { },
+  };
+}

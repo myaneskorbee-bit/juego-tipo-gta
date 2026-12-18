@@ -502,7 +502,7 @@ function buildSprite(def, outfitKey) {
     _x.set(1, 0, 0).applyQuaternion(_q); _y.set(0, 1, 0).applyQuaternion(_q);
     const cx = cam.matrixWorld.elements[12] - _p.x, cz = cam.matrixWorld.elements[14] - _p.z;
     const seesFront = _x.x * cx + _x.z * cz >= 0;
-    const S = _s.y, lim = limbs[0].rotation.z, crouch = limbs[1].scale.y < .9 ? .78 : 1;
+    const S = _s.y, lim = limbs[0].rotation.z, crouch = limbs[1].rotation.z > 1.2 ? .64 : limbs[1].scale.y < .9 ? .78 : 1;
     if (_y.y < .6) { // tumbado: la figura se apoya sobre su eje
       _m.makeRotationY(Math.PI / 2); if (!front) _m.scale(_s.set(0, 0, 0)); mesh.matrixWorld.multiplyMatrices(par.matrixWorld, _m); return;
     }
