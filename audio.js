@@ -25,7 +25,9 @@ export function createSfx(AC) {
   // alarma (banco, casas)
   const alG = gain(0), ao = osc('square', 980, filt('lowpass', 3000, 1, alG));
   // claxon
-  const hoG = gain(0), hoF = filt('lowpass', 1800, 1, hoG); osc('square', 415, hoF); osc('square', 523, hoF);
+  const hoG = gain(0), hoF = filt('lowpass', 1800, 1, hoG), ho1 = osc('square', 415, hoF), ho2 = osc('square', 523, hoF), ho3 = osc('sawtooth', 0, gain(.5, hoF));
+  // tonos de claxon por tipo de vehículo [notas, filtro, volumen]
+  const HORN = { car: [[415, 523, 0], 1800, .13], bike: [[640, 760, 0], 2600, .1], truck: [[196, 247, 294], 1100, .17], police: [[466, 587, 0], 2000, .14], bus: [[233, 294, 349], 1200, .16], train: [[311, 370, 466], 1400, .2] };
 
   // lluvia: ruido suave y agudo que sube con la intensidad
   const rainG = gain(0); noiseSrc().connect(filt('highpass', 1400, .5, filt('lowpass', 7000, .5, rainG)));
@@ -67,7 +69,21 @@ export function createSfx(AC) {
       set(so.frequency, fire ? (hi ? 520 : 390) : amb ? (hi ? 960 : 770) : (hi ? 870 : 650), .01); set(sirG.gain, Math.min(.16, level * .16), .15);
     },
     alarm(level, t) { set(alG.gain, level > 0 && Math.floor(t * 4) % 2 ? Math.min(.12, level * .12) : 0, .01); set(ao.frequency, Math.floor(t * 2) % 2 ? 980 : 760, .01); },
-    horn(onH) { set(hoG.gain, onH ? .13 : 0, .02); },
+    horn(onH, k = 'car') {
+      const [n, lp, v] = HORN[k] || HORN.car;
+      set(ho1.frequency, n[0], .005); set(ho2.frequency, n[1], .005); set(ho3.frequency, n[2], .005); set(hoF.frequency, lp, .01);
+      set(hoG.gain, onH ? v : 0, .02);
+    },
+    // pitido de otro vehículo (tráfico, bomberos, tren): una o dos pitadas, más flojo cuanto más lejos
+    honk(k = 'car', dist = 0, n = 1, len = .35) {
+      const [notes, lp, v] = HORN[k] || HORN.car, vol = v * Math.max(0, 1 - dist / (k === 'train' ? 320 : 90)) ** 1.5;
+      if (vol < .005) return;
+      for (let r = 0; r < n; r++) {
+        const t = AC.currentTime + r * (len + .12), g = AC.createGain(), f = filt('lowpass', lp, 1, g); g.connect(out);
+        g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .02); g.gain.setValueAtTime(vol, t + len); g.gain.linearRampToValueAtTime(0, t + len + .06);
+        for (const fr of notes) if (fr) { const o = AC.createOscillator(); o.type = k === 'train' || k === 'truck' || k === 'bus' ? 'sawtooth' : 'square'; o.frequency.value = fr * (1 + (Math.random() - .5) * .02); o.connect(f); o.start(t); o.stop(t + len + .1); }
+      }
+    },
     crash(v) { burst(0, 0, .25 + v * .02, Math.min(.5, v * .04), 'noise', 900); burst(120, 40, .2, Math.min(.35, v * .03), 'sine'); },
     thud() { burst(140, 50, .15, .3, 'sine'); burst(0, 0, .08, .15, 'noise', 500); },
     coin() { burst(880, 1320, .12, .12, 'triangle'); setTimeout(() => burst(1320, 1760, .15, .1, 'triangle'), 90); },
