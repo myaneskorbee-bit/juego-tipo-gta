@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Bahía Sol</title>
-<meta name="claude:search" content="Bahía Sol is an original 3D open-world driving game on a large invented tropical island with a skyscraper city, suburbs, beaches, hills, forests and animals. You drive cars and motorbikes, steal vehicles by pulling the driver out, run delivery jobs, rob houses and a bank with an alarm, and escape police patrols that chase you by wanted stars. The city has named streets, zebra crossings, Spanish-style traffic signs, street lamps, a hospital, police station and fire station with fires, alcohol checkpoints and road closures, pedestrians and synthesized engine, siren and alarm sounds, plus a 20-minute day and night cycle, minimap, island map, an original car radio and a garage with original cars, motorbikes and characters. Traffic lights, officers directing traffic at some junctions, speed limits and a large catalogue of original Spanish-style road signs line the streets and roads, with speed cameras, warnings, fines and five minutes in a jail cell watched by a guard for very serious speeding. Cars have indicators, position, dipped and main beam lights and unnamed driving aids shown as dashboard icons, and an optional lane-following mode drives the car along its lane while you accelerate, brake, change lanes and pick turns at junctions. The camera switches between first person, third person and a free view, and zooms and orbits with the mouse wheel, dragging, on-screen buttons, pinch and two-finger rotation. Mountain roads cross the north through lit tunnels with portals and tunnel signs, direction boards name destinations at exits and junctions, and a road-safety park displays the whole sign catalogue. You can walk, run and crouch. A passenger train with eight stations, sliding doors, seats, a destination display and announcements stops and departs on its own, with barriers at level crossings, rivers are crossed by bridges, dirt tracks reach the hills, and a tow truck hauls away burnt wrecks while your own car is replaced.">
+<meta name="claude:search" content="Bahía Sol is an original 3D open-world driving game on a large invented tropical island with a skyscraper city, suburbs, beaches, hills, forests and animals. You drive cars and motorbikes, steal vehicles by pulling the driver out, run delivery jobs, rob houses and a bank with an alarm, and escape police patrols that chase you by wanted stars. The city has named streets, zebra crossings, Spanish-style traffic signs, street lamps, a hospital, police station and fire station with fires, alcohol checkpoints and road closures, pedestrians and synthesized engine, siren and alarm sounds, plus a 20-minute day and night cycle, minimap, island map, an original car radio and a garage with original cars, motorbikes and characters. Traffic lights, officers directing traffic at some junctions, speed limits and a large catalogue of original Spanish-style road signs line the streets and roads, with speed cameras, warnings, fines and five minutes in a jail cell watched by a guard for very serious speeding. Cars have indicators, position, dipped and main beam lights and unnamed driving aids shown as dashboard icons, and an optional lane-following mode drives the car along its lane while you accelerate, brake, change lanes and pick turns at junctions. The camera switches between first person, third person and a free view, and zooms and orbits with the mouse wheel, dragging, on-screen buttons, pinch and two-finger rotation. Mountain roads cross the north through lit tunnels with portals and tunnel signs, direction boards name destinations at exits and junctions, and a road-safety park displays the whole sign catalogue. You can walk, run and crouch. A passenger train with eight stations, sliding doors, seats, a destination display and announcements stops and departs on its own, with barriers at level crossings, rivers are crossed by bridges, dirt tracks reach the hills, and a tow truck hauls away burnt wrecks while your own car is replaced. The start screen is a clean game menu (Play, Story of Bahía Sol, How to play, Garage and wardrobe, Settings).">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Monoton&family=Rubik:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -38,8 +38,15 @@ canvas#c{position:fixed;inset:0;display:block;width:100%;height:100%}
 .card{position:relative;text-align:center;padding:24px 18px;max-width:580px}
 h1{font:400 clamp(46px,11vw,104px)/1 Monoton,sans-serif;margin:0;color:#fff4d6;text-shadow:0 0 22px #ff4f7b,0 0 4px #ff9a5b}
 .sub{font-weight:800;color:#ffd23f;font-size:clamp(15px,3.6vw,20px);margin:10px 0 18px;text-shadow:0 2px 0 #3a1240}
-#help{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(10,6,22,.8);padding:14px}#help.on{display:flex}
-#help .hbox{background:#1b1030;border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:16px 14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;text-align:center}#help h2{margin:0 0 12px;font:800 22px Rubik}#help .mlink{margin:0}
+
+.pnl{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(10,6,22,.8);padding:14px}.pnl.on{display:flex}
+.pnl .hbox{background:#1b1030;border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:16px 14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;text-align:center}.pnl h2{margin:0 0 12px;font:800 22px Rubik}.pnl .mlink{margin:0}
+.mnav{display:flex;flex-direction:column;align-items:center;gap:10px;margin:6px auto 0;width:min(300px,86vw)}.mnav button{width:100%}
+.mbtn{font:700 18px Rubik,sans-serif;padding:11px 20px;background:rgba(27,16,48,.72);border:2px solid rgba(255,244,214,.35);box-shadow:none;color:#fff4d6;letter-spacing:.3px;transition:background .15s,border-color .15s,transform .15s}.mbtn:hover,.mbtn:focus-visible{background:rgba(255,79,123,.85);border-color:#ff4f7b;transform:translateX(4px)}
+#play{font-size:24px;padding:16px 20px;margin-bottom:6px}
+.foot{margin-top:18px;font-size:12px;color:rgba(255,244,214,.6);letter-spacing:1px}
+@media (pointer:coarse){.foot{display:none}}
+.story{text-align:left;font-size:15px;line-height:1.55;color:#f2e8ff}.story p{margin:0 0 10px}.story h3{font:800 16px Rubik;color:#ffd23f;margin:14px 0 8px}.story ul{list-style:none;padding:0;margin:0 0 14px}.story li{background:rgba(255,255,255,.06);border-radius:10px;padding:8px 10px;margin-bottom:6px}.story b{color:#ffd23f}
 .mrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .ctl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;background:rgba(27,16,48,.72);padding:14px 16px;border-radius:10px;font-size:15px;margin:0 auto 18px;max-width:440px}
 .ctl kbd{font:600 13px Rubik;background:#fff4d6;color:#2a1440;border-radius:4px;padding:1px 6px}
@@ -64,7 +71,7 @@ body.touch #fps{left:140px}
 .qual button,.mlink{font:600 14px Rubik;padding:8px 14px;box-shadow:none;background:rgba(27,16,48,.78);border:2px solid rgba(255,255,255,.25)}
 .qual button[aria-pressed=true]{background:#ffd23f;color:#2a1440;border-color:#ffd23f}
 .mlink{display:inline-block;margin:0 0 14px;background:#7b61ff;border-color:#7b61ff;font-size:16px;padding:10px 22px}
-#who{font-size:14px;color:#ffe2a3;margin:-8px 0 12px}
+#who{font-size:14px;color:#ffe2a3;margin:-4px 0 14px;min-height:1em}
 #bI{right:100px;bottom:180px;background:rgba(255,210,63,.85);color:#2a1440}
 #invp{position:fixed;inset:0;background:rgba(20,10,35,.8);display:none;align-items:center;justify-content:center;z-index:6;padding:12px}
 #invp .box{background:#2a1846;border-radius:16px;padding:18px;width:min(440px,100%);max-height:94vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.5)}
@@ -167,7 +174,7 @@ body.touch #dash{bottom:auto;top:250px;right:12px}body.touch #carbar{bottom:8px}
 <div class="card">
  <h1>Bahía Sol</h1>
  <div class="sub">Una isla entera en 3D. Roba coches, haz encargos, despista a la policía.</div>
- <div id="help" role="dialog" aria-modal="true" aria-label="Cómo se juega"><div class="hbox"><h2>Cómo se juega</h2>
+ <div id="help" class="pnl" role="dialog" aria-modal="true" aria-label="Cómo se juega"><div class="hbox"><h2>Cómo se juega</h2>
  <div class="ctl">
   <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span><span>Caminar · conducir</span>
   <span><kbd>E</kbd></span><span>Subir · bajar · robar · entrar en casas y en el banco</span>
@@ -186,11 +193,34 @@ body.touch #dash{bottom:auto;top:250px;right:12px}body.touch #carbar{bottom:8px}
   <span>Móvil</span><span>Arrastra a la derecha para mirar · pellizca para acercar · gira dos dedos para rotar · botón <b>Carril</b> para la conducción por carril</span>
  </div>
  <button class="mlink" id="helpX">Volver</button></div></div>
+ <div id="story" class="pnl" role="dialog" aria-modal="true" aria-label="Historia de Bahía Sol"><div class="hbox"><h2>La historia de Bahía Sol</h2><div class="story">
+  <p>Llegas a <b>Bahía Sol</b> con una maleta, unos pocos dólares y ganas de empezar de cero. La isla brilla: rascacielos junto al mar, playas de arena blanca, montes atravesados por túneles y un tren que la recorre entera.</p>
+  <p>En la ciudad todo se mueve a base de <b>encargos</b>: recoger un paquete aquí, dejarlo allá, sin hacer preguntas. Cada trabajo te da dinero y fama… pero la policía no duerme. La Guardia Civil vigila la costa, y la Policía Nacional y la Local patrullan las calles.</p>
+  <p>Tú decides qué clase de leyenda quieres ser.</p>
+  <h3>Lo que se cuenta en la isla</h3>
+  <ul>
+   <li>🎨 En la ciudad hay un taller rosa, <b>PINTURA</b>. Por $100 te cambian el color del coche y la policía pierde tu pista.</li>
+   <li>⭐ Con 3 estrellas o menos, si despistas a la policía te dejan en paz. Con más, las pierdes de una en una.</li>
+   <li>🌗 Cada 20 minutos se hace de día o de noche.</li>
+   <li>🚨 Respeta los límites: los radares y las patrullas multan, y un exceso muy grave son 5 minutos de calabozo.</li>
+   <li>⛰️ En los montes del norte hay túneles. En La Marina, un parque de educación vial con todas las señales.</li>
+   <li>🚆 El tren de la isla para en 8 estaciones. Espera en el andén y sube.</li>
+  </ul></div>
+ <button class="mlink" id="storyX">Volver</button></div></div>
+ <div id="opts" class="pnl" role="dialog" aria-modal="true" aria-label="Ajustes"><div class="hbox"><h2>Ajustes</h2>
+  <p class="note" style="margin:0 0 10px">Calidad gráfica: si el juego va lento, baja la calidad.</p>
+  <div class="qual" role="group" aria-label="Calidad gráfica"><button data-q="auto">Auto</button><button data-q="min">Mínima</button><button data-q="low">Baja</button><button data-q="med">Media</button><button data-q="high">Alta</button><button data-q="fps">Ver FPS</button></div>
+ <button class="mlink" id="optsX">Volver</button></div></div>
  <div id="who"></div>
- <div class="mrow"><button class="mlink" id="hlp">Cómo se juega · teclas</button> <button class="mlink" id="gar">Garaje y vestuario</button></div>
- <div class="qual" role="group" aria-label="Calidad gráfica"><span>Gráficos:</span><button data-q="auto">Auto</button><button data-q="min">Mínima</button><button data-q="low">Baja</button><button data-q="med">Media</button><button data-q="high">Alta</button><button data-q="fps">Ver FPS</button></div>
- <button id="play" disabled>Creando la isla…</button>
- <div class="note">Taller rosa <b>PINTURA</b>: quita las estrellas por $100. Con 3 estrellas o menos, si despistas a la policía te dejan en paz. Cada 20 minutos se hace de día o de noche. Respeta los límites: los radares y las patrullas multan, y un exceso muy grave son 5 minutos de calabozo. En los montes del norte hay túneles, y en La Marina un parque de educación vial con todas las señales.</div><div class="note" id="edr" style="display:none"></div>
+ <nav class="mnav" aria-label="Menú principal">
+  <button id="play" disabled>Creando la isla…</button>
+  <button class="mbtn" id="sty">Historia</button>
+  <button class="mbtn" id="hlp">Cómo se juega</button>
+  <button class="mbtn" id="gar">Garaje y vestuario</button>
+  <button class="mbtn" id="opt">Ajustes</button>
+ </nav>
+ <div class="note" id="edr" style="display:none"></div>
+ <div class="foot">Pulsa Intro para jugar</div>
 </div>
 </div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
@@ -997,7 +1027,9 @@ function openGarage(tab){if(state==='load')return;if(inside)exitBuilding(true);i
  garageFrom=state==='pause'||state==='menu'?state:'menu';state='garage';$('menu').style.display='none';$('hud').style.display='none';tz.classList.remove('on');garage.show(tab);if(location.hash!=='#garaje')history.replaceState(null,'','#garaje')}
 function closeGarage(){if(!garage||!garage.open)return;garage.hide();state=garageFrom;$('menu').style.display='flex';$('hud').style.display='';if(location.hash==='#garaje')history.replaceState(null,'',location.pathname+location.search)}
 $('gar').addEventListener('click',()=>openGarage());
-$('hlp').addEventListener('click',()=>{$('help').classList.add('on');$('helpX').focus({preventScroll:true});document.querySelector('#help .hbox').scrollTop=0});$('helpX').addEventListener('click',()=>$('help').classList.remove('on'));$('help').addEventListener('click',e=>{if(e.target.id==='help')$('help').classList.remove('on')});addEventListener('keydown',e=>{if(e.code==='Escape'&&$('help').classList.contains('on')){$('help').classList.remove('on');e.stopImmediatePropagation()}},true);
+const PNL=[['hlp','help'],['sty','story'],['opt','opts']];const pnlOpen=()=>document.querySelector('.pnl.on');
+for(const[b,id]of PNL){const el=$(id);$(b).addEventListener('click',()=>{el.classList.add('on');$(id+'X').focus({preventScroll:true});el.querySelector('.hbox').scrollTop=0});$(id+'X').addEventListener('click',()=>{el.classList.remove('on');$(b).focus({preventScroll:true})});el.addEventListener('click',e=>{if(e.target===el)el.classList.remove('on')})}
+addEventListener('keydown',e=>{const o=pnlOpen();if(o&&e.code==='Escape'){o.classList.remove('on');e.stopImmediatePropagation();return}if(!o&&(e.code==='Enter'||e.code==='NumpadEnter')&&(state==='menu'||state==='pause')&&$('menu').style.display!=='none'&&!$('play').disabled&&document.activeElement===document.body){e.preventDefault();start()}},true);
 addEventListener('hashchange',()=>{if(location.hash==='#garaje'&&state!=='garage')openGarage();else if(location.hash!=='#garaje'&&state==='garage')closeGarage()});
 function giveCar(v,keep){if(!keep)leaveVehicle();
  const a=P.a,fx=Math.cos(a),fz=Math.sin(a);let x=P.x+fx*5-fz*3,z=P.z+fz*5+fx*3;if(pointSolid(x,z)){x=P.x+fx*6;z=P.z+fz*6}
