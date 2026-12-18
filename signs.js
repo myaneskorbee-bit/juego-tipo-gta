@@ -105,6 +105,9 @@ export function makeSignAtlas() {
   S('P34', () => { warn(); snow(); });
   S('P50', () => { warn(); excl(); });
   S('P11', () => { c.rotate(.55); for (const a of [0, 1]) { c.save(); c.rotate(a ? -1.1 : 0); c.fillStyle = RED; rr(-60, -11, 120, 22, 3); c.fill(); c.fillStyle = WHT; rr(-55, -6, 110, 12, 2); c.fill(); c.restore(); } });
+  S('P11a', () => { c.translate(0, -12); c.rotate(.55); for (const a of [0, 1]) { c.save(); c.rotate(a ? -1.1 : 0); c.fillStyle = RED; rr(-60, -10, 120, 20, 3); c.fill(); c.fillStyle = WHT; rr(-55, -5, 110, 10, 2); c.fill(); c.restore(); } c.rotate(-.55); c.translate(0, 40); c.fillStyle = RED; c.beginPath(); c.moveTo(-58, 8); c.lineTo(0, -22); c.lineTo(58, 8); c.lineTo(58, 22); c.lineTo(0, -8); c.lineTo(-58, 22); c.closePath(); c.fill(); });
+  // semáforos de tranvía: franjas blancas sobre disco negro (detente, de frente, izquierda, derecha)
+  for (const [k, ang] of [['TRAM_S', Math.PI / 2], ['TRAM_F', 0], ['TRAM_I', -Math.PI / 4], ['TRAM_D', Math.PI / 4]]) S(k, () => { circ(60, '#111'); c.rotate(ang); c.fillStyle = WHT; c.fillRect(-7, -44, 14, 88); });
   // obras (fondo amarillo)
   S('TP18', () => { warn(YEL); worker(); });
   S('TP17', () => { warn(YEL); narrow(BLK, 'both'); });
