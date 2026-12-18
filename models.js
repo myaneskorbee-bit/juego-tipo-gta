@@ -484,34 +484,49 @@ function charTex(id, side) {
 }
 const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
 function buildSprite(def, outfitKey) {
-  const root = new THREE.Group(), H = def.h || 1.75, [wf, wb] = IMGW[def.img] || [190, 180];
-  const mk = (side, w) => {
-    const g = new THREE.PlaneGeometry(H * w / 512, H); g.translate(0, H / 2, 0);
-    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: charTex(def.img, side), alphaTest: .5, side: THREE.DoubleSide }));
-    m.frustumCulled = false; m.renderOrder = 1; return m;
-  };
-  const F = mk('f', wf), Bk = mk('b', wb), limbs = [];
+  const root = new THREE.Group(), H = def.h || 1.75, [wf, wb] = IMGW[def.img] || [190, 180], limbs = [];
   for (let i = 0; i < 4; i++) { const l = new THREE.Object3D(); limbs.push(l); root.add(l); }
+  // la ilustración se corta en 5 piezas: cabeza y tronco, dos brazos (que giran en el hombro) y dos piernas (en la cadera)
+  const LEG = .4, HIP = .44, SH = .74, A0 = .27, A1 = .73;
+  const PARTS = [[A0, A1, LEG, 1, 0, 0, 0], [0, A0, LEG, 1, A0 + .03, SH, 1], [A1, 1, LEG, 1, A1 - .03, SH, 2], [0, .5, 0, LEG, .5, HIP, 3], [.5, 1, 0, LEG, .5, HIP, 4]];
+  const mk = (side, w, front) => {
+    const W = H * w / 512, mat = new THREE.MeshLambertMaterial({ map: charTex(def.img, side), alphaTest: .5, side: THREE.DoubleSide });
+    return PARTS.map(([u0, u1, v0, v1, pu, pv, kind]) => {
+      const g = new THREE.PlaneGeometry((u1 - u0) * W, (v1 - v0) * H), uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) { uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), v0 + uv.getY(k) * (v1 - v0)); }
+      // el pivote queda en el origen de la pieza
+      g.translate(((u0 + u1) / 2 - pu) * W, ((v0 + v1) / 2 - pv) * H, 0);
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 1; m.userData = { kind, px: (pu - .5) * W, py: pv * H, front };
+      return m;
+    });
+  };
+  const F = mk('f', wf, true), Bk = mk('b', wb, false);
   const blob = new THREE.Mesh(new THREE.CircleGeometry(.32, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false }));
   blob.rotation.x = -Math.PI / 2; blob.position.y = .015; blob.scale.set(1, .6, 1);
-  root.add(F, Bk, blob);
-  // antes de pintar, cada cara se orienta hacia la cámara y sólo se ve la que toca (delante o detrás)
-  const face = (mesh, front) => (r, sc, cam) => {
-    const par = mesh.parent; if (!par) return;
+  root.add(...F, ...Bk, blob);
+  const _r = new THREE.Matrix4(), _b = new THREE.Matrix4();
+  // antes de pintar, cada pieza se orienta hacia la cámara y sólo se ve la cara que toca (delante o detrás)
+  const face = mesh => (r, sc, cam) => {
+    const par = mesh.parent; if (!par) return; const { kind, px, py, front } = mesh.userData;
     par.matrixWorld.decompose(_p, _q, _s);
     _x.set(1, 0, 0).applyQuaternion(_q); _y.set(0, 1, 0).applyQuaternion(_q);
     const cx = cam.matrixWorld.elements[12] - _p.x, cz = cam.matrixWorld.elements[14] - _p.z;
     const seesFront = _x.x * cx + _x.z * cz >= 0;
-    const S = _s.y, lim = limbs[0].rotation.z, crouch = limbs[1].rotation.z > 1.2 ? .64 : limbs[1].scale.y < .9 ? .78 : 1;
+    const S = _s.y, lim = limbs[0].rotation.z, sit = limbs[1].rotation.z > 1.2, crouch = sit ? .64 : limbs[1].scale.y < .9 ? .78 : 1;
     if (_y.y < .6) { // tumbado: la figura se apoya sobre su eje
-      _m.makeRotationY(Math.PI / 2); if (!front) _m.scale(_s.set(0, 0, 0)); mesh.matrixWorld.multiplyMatrices(par.matrixWorld, _m); return;
+      if (!front) { mesh.matrixWorld.makeScale(0, 0, 0); return; }
+      _m.makeRotationY(Math.PI / 2).multiply(_r.makeTranslation(px, py, 0)); mesh.matrixWorld.multiplyMatrices(par.matrixWorld, _m); return;
     }
     if (seesFront !== front) { mesh.matrixWorld.makeScale(0, 0, 0); return; }
-    const yaw = Math.atan2(cx, cz), bob = Math.abs(Math.sin(lim * 3)) * .05 * S;
-    _e.set(0, yaw, lim * .08); _q.setFromEuler(_e);
-    mesh.matrixWorld.compose(_p.set(_p.x, _p.y + bob, _p.z), _q, _s.set(S, S * crouch, S));
+    const yaw = Math.atan2(cx, cz), bob = Math.abs(Math.sin(lim * 3)) * .04 * S;
+    // ángulo de cada pieza: piernas y brazos alternos (al revés si se ve de espaldas)
+    const sg = front ? 1 : -1, ang = sit ? 0 : kind === 1 ? -lim * .45 * sg : kind === 2 ? lim * .45 * sg : kind === 3 ? lim * .55 * sg : kind === 4 ? -lim * .55 * sg : 0;
+    _e.set(0, yaw, 0); _q.setFromEuler(_e);
+    _b.compose(_p.set(_p.x, _p.y + bob, _p.z), _q, _s.set(S, S * crouch, S));
+    _r.makeTranslation(px, py, 0); _b.multiply(_r); _r.makeRotationZ(ang); _b.multiply(_r);
+    mesh.matrixWorld.copy(_b);
   };
-  F.onBeforeRender = face(F, true); Bk.onBeforeRender = face(Bk, false);
+  for (const m of [...F, ...Bk]) m.onBeforeRender = face(m);
   return { group: root, limbs, def, outfit: outfitKey, sprite: true };
 }
 export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) {
