@@ -38,6 +38,9 @@ canvas#c{position:fixed;inset:0;display:block;width:100%;height:100%}
 .card{position:relative;text-align:center;padding:24px 18px;max-width:580px}
 h1{font:400 clamp(46px,11vw,104px)/1 Monoton,sans-serif;margin:0;color:#fff4d6;text-shadow:0 0 22px #ff4f7b,0 0 4px #ff9a5b}
 .sub{font-weight:800;color:#ffd23f;font-size:clamp(15px,3.6vw,20px);margin:10px 0 18px;text-shadow:0 2px 0 #3a1240}
+#help{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;background:rgba(10,6,22,.8);padding:14px}#help.on{display:flex}
+#help .hbox{background:#1b1030;border:2px solid rgba(255,255,255,.2);border-radius:14px;padding:16px 14px;max-width:560px;width:100%;max-height:92vh;overflow:auto;text-align:center}#help h2{margin:0 0 12px;font:800 22px Rubik}#help .mlink{margin:0}
+.mrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 .ctl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;text-align:left;background:rgba(27,16,48,.72);padding:14px 16px;border-radius:10px;font-size:15px;margin:0 auto 18px;max-width:440px}
 .ctl kbd{font:600 13px Rubik;background:#fff4d6;color:#2a1440;border-radius:4px;padding:1px 6px}
 button{font:800 20px Rubik,sans-serif;border:0;border-radius:40px;padding:14px 46px;background:#ff4f7b;color:#fff;cursor:pointer;box-shadow:0 5px 0 #9c1f47;min-height:44px}
@@ -164,6 +167,7 @@ body.touch #dash{bottom:auto;top:250px;right:12px}body.touch #carbar{bottom:8px}
 <div class="card">
  <h1>Bahía Sol</h1>
  <div class="sub">Una isla entera en 3D. Roba coches, haz encargos, despista a la policía.</div>
+ <div id="help" role="dialog" aria-modal="true" aria-label="Cómo se juega"><div class="hbox"><h2>Cómo se juega</h2>
  <div class="ctl">
   <span><kbd>WASD</kbd> / <kbd>↑↓←→</kbd></span><span>Caminar · conducir</span>
   <span><kbd>E</kbd></span><span>Subir · bajar · robar · entrar en casas y en el banco</span>
@@ -181,8 +185,9 @@ body.touch #dash{bottom:auto;top:250px;right:12px}body.touch #carbar{bottom:8px}
   <span>Ratón</span><span>Arrastra para girar la cámara a los lados, arriba y abajo · <kbd>P</kbd> pausa</span>
   <span>Móvil</span><span>Arrastra a la derecha para mirar · pellizca para acercar · gira dos dedos para rotar · botón <b>Carril</b> para la conducción por carril</span>
  </div>
+ <button class="mlink" id="helpX">Volver</button></div></div>
  <div id="who"></div>
- <button class="mlink" id="gar">Garaje y vestuario</button>
+ <div class="mrow"><button class="mlink" id="hlp">Cómo se juega · teclas</button> <button class="mlink" id="gar">Garaje y vestuario</button></div>
  <div class="qual" role="group" aria-label="Calidad gráfica"><span>Gráficos:</span><button data-q="auto">Auto</button><button data-q="min">Mínima</button><button data-q="low">Baja</button><button data-q="med">Media</button><button data-q="high">Alta</button><button data-q="fps">Ver FPS</button></div>
  <button id="play" disabled>Creando la isla…</button>
  <div class="note">Taller rosa <b>PINTURA</b>: quita las estrellas por $100. Con 3 estrellas o menos, si despistas a la policía te dejan en paz. Cada 20 minutos se hace de día o de noche. Respeta los límites: los radares y las patrullas multan, y un exceso muy grave son 5 minutos de calabozo. En los montes del norte hay túneles, y en La Marina un parque de educación vial con todas las señales.</div><div class="note" id="edr" style="display:none"></div>
@@ -992,6 +997,7 @@ function openGarage(tab){if(state==='load')return;if(inside)exitBuilding(true);i
  garageFrom=state==='pause'||state==='menu'?state:'menu';state='garage';$('menu').style.display='none';$('hud').style.display='none';tz.classList.remove('on');garage.show(tab);if(location.hash!=='#garaje')history.replaceState(null,'','#garaje')}
 function closeGarage(){if(!garage||!garage.open)return;garage.hide();state=garageFrom;$('menu').style.display='flex';$('hud').style.display='';if(location.hash==='#garaje')history.replaceState(null,'',location.pathname+location.search)}
 $('gar').addEventListener('click',()=>openGarage());
+$('hlp').addEventListener('click',()=>{$('help').classList.add('on');$('helpX').focus({preventScroll:true});document.querySelector('#help .hbox').scrollTop=0});$('helpX').addEventListener('click',()=>$('help').classList.remove('on'));$('help').addEventListener('click',e=>{if(e.target.id==='help')$('help').classList.remove('on')});addEventListener('keydown',e=>{if(e.code==='Escape'&&$('help').classList.contains('on')){$('help').classList.remove('on');e.stopImmediatePropagation()}},true);
 addEventListener('hashchange',()=>{if(location.hash==='#garaje'&&state!=='garage')openGarage();else if(location.hash!=='#garaje'&&state==='garage')closeGarage()});
 function giveCar(v,keep){if(!keep)leaveVehicle();
  const a=P.a,fx=Math.cos(a),fz=Math.sin(a);let x=P.x+fx*5-fz*3,z=P.z+fz*5+fx*3;if(pointSolid(x,z)){x=P.x+fx*6;z=P.z+fz*6}
