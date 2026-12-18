@@ -427,29 +427,45 @@ export function buildCar(id, o = {}) {
 
 // ---------- characters (original) ----------
 export const CHARACTERS = [
-  { id: 'marco', name: 'Marco Ríos', role: 'Dueño de Bahía Sol', g: 'm', skin: '#c99068', eyes: '#4a2e1a', hair: { style: 'short', color: '#22160e' }, beard: true, bag: '#2a2c31',
+  { id: 'marco', name: 'Marco Ríos', role: 'Dueño de Bahía Sol', g: 'm', skin: '#d29a70', eyes: '#3a2414', hair: { style: 'curly', color: '#4a2c18' }, bag: '#2a2c31', capColor: '#141416',
     outfits: {
-      calle: { top: ['tee', '#8f9aa6'], jacket: ['bomber', '#46563a'], bottom: ['jeans', '#2c3d5b'], shoes: ['sneaker', '#f1f1ef'], extras: ['backpack', 'watch'] },
-      elegante: { top: ['shirt', '#ffffff'], jacket: ['tux', '#f3efe6'], bottom: ['pants', '#141417'], shoes: ['dress', '#0f0f10'], tie: ['bow', '#101012'], extras: ['watch', 'pocket'] } },
+      calle: { top: ['tee', '#f6f6f4'], logo: ['M', '#1d2f6b'], bottom: ['cshorts', '#1b1b1d'], socks: '#f4f4f2', shoes: ['sneaker', '#f1f1ef', '#9a9ea4'], extras: ['watch'] },
+      sudadera: { top: ['hoodie', '#151517'], bottom: ['jeans', '#7f9dc4'], shoes: ['sneaker', '#f1f1ef', '#9a9ea4'], extras: [] },
+      chandal: { top: ['tee', '#f6f6f4'], jacket: ['track', '#151517'], bottom: ['cshorts', '#1b1b1d'], socks: '#f4f4f2', shoes: ['sneaker', '#f1f1ef', '#9a9ea4'], extras: ['cap', 'sunglasses'] } },
     inv: [['phone', 1], ['wallet', 1], ['keys', 1], ['sunglasses', 1], ['water', 2], ['map', 1]] },
-  { id: 'dani', name: 'Dani Cruz', role: 'Piloto de carreras', g: 'm', skin: '#7f5136', eyes: '#2a1a10', hair: { style: 'curly', color: '#120c08' }, bag: '#1f2a3a', capColor: '#121214',
+  { id: 'leo', name: 'Leo Navarro', role: 'Piloto de carreras', g: 'm', skin: '#a8714c', eyes: '#24160c', hair: { style: 'curly', color: '#2e1c10' }, bag: '#1f2a3a', capColor: '#141416',
     outfits: {
-      calle: { top: ['hoodie', '#c23b33'], jacket: null, bottom: ['joggers', '#232427'], shoes: ['sneaker', '#ffffff'], extras: ['cap', 'backpack'] },
-      elegante: { top: ['turtle', '#141416'], jacket: ['blazer', '#4b4f58'], bottom: ['pants', '#383b42'], shoes: ['dress', '#5b3a22'], extras: ['sunglasses', 'watch'] } },
+      calle: { top: ['tee', '#141416'], logo: ['M', '#f4f4f2'], bottom: ['cargo', '#dcd2bf'], shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['chain', 'watch'] },
+      abrigo: { top: ['tee', '#141416'], jacket: ['puffer', '#18181b'], bottom: ['cargo', '#dcd2bf'], shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['chain'] },
+      universitaria: { top: ['tee', '#f4f4f2'], jacket: ['varsity', '#1d2a55', '#f2efe8'], bottom: ['cshorts', '#18181b'], socks: '#f4f4f2', shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['cap', 'chain'] } },
     inv: [['phone', 1], ['headphones', 1], ['snack', 3], ['toolkit', 1], ['firstaid', 1]] },
-  { id: 'valeria', name: 'Valeria Soto', role: 'Experta en encargos', g: 'f', skin: '#e2b48e', eyes: '#3d5c3a', hair: { style: 'ponytail', color: '#3a2214' }, bag: '#7a4a2a',
+  { id: 'hugo', name: 'Hugo Serra', role: 'Chófer del puerto', g: 'm', skin: '#dcab84', eyes: '#3a2a1a', hair: { style: 'wavy', color: '#a07344' }, bag: '#3a3226', capColor: '#e9dfc9',
     outfits: {
-      calle: { top: ['tank', '#f4efe4'], jacket: ['denim', '#5a7ea8'], bottom: ['jeans', '#1d1e24'], shoes: ['sneaker', '#e9e9e6'], extras: ['backpack', 'sunglasses', 'earrings'] },
-      elegante: { top: ['tank', '#1f6b4f'], jacket: null, bottom: ['dress', '#1f6b4f'], shoes: ['heel', '#c9a227'], extras: ['earrings', 'necklace'] } },
+      calle: { top: ['polo', '#efe7d4'], emblem: '#1d2a55', bottom: ['pants', '#1b2233'], shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['watch'] },
+      sudadera: { top: ['hoodie', '#1d2a55'], bottom: ['jeans', '#86a3c8'], shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['cap'] },
+      chandal: { top: ['polo', '#efe7d4'], jacket: ['track', '#151517'], bottom: ['cshorts', '#1b1b1d'], socks: '#f4f4f2', shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['sunglasses', 'watch'] } },
+    inv: [['phone', 1], ['wallet', 1], ['keys', 1], ['camera', 1], ['water', 1]] },
+  { id: 'lucia', name: 'Lucía Marín', role: 'Experta en encargos', g: 'f', skin: '#c99468', eyes: '#3a2414', hair: { style: 'long', color: '#4a2c18' }, bag: '#7a4a2a', capColor: '#141416', hoops: '#d8d8dc',
+    outfits: {
+      calle: { top: ['crop', '#f6f6f4'], bottom: ['wide', '#86a3c8'], shoes: ['sneaker', '#f6f6f4', '#e2e2e0'], extras: ['earrings', 'necklace'] },
+      sudadera: { top: ['hoodie', '#141416'], bottom: ['dshorts', '#86a3c8'], shoes: ['sneaker', '#f6f6f4', '#e2e2e0'], extras: ['earrings'] },
+      fiesta: { top: ['tube', '#c8202c'], bottom: ['skirt', '#141416'], shoes: ['sneaker', '#f6f6f4', '#e2e2e0'], extras: ['earrings', 'necklace', 'sunglasses'] } },
     inv: [['phone', 1], ['notebook', 1], ['camera', 1], ['water', 1], ['firstaid', 2], ['map', 1]] },
-  { id: 'nora', name: 'Nora Vidal', role: 'Mecánica del taller', g: 'f', skin: '#6c432d', eyes: '#24160c', hair: { style: 'bob', color: '#0f0c0b' }, bag: '#2d3a4f', capColor: '#f3f0ea',
+  { id: 'sara', name: 'Sara Velasco', role: 'Mecánica del taller', g: 'f', skin: '#d8a57c', eyes: '#3a2a1a', hair: { style: 'highpony', color: '#c9a061' }, bag: '#2d3a4f', capColor: '#f2efe8', capStyle: 'bucket', hoops: '#d8d8dc',
     outfits: {
-      calle: { top: ['hoodie', '#ee8fb0'], jacket: null, bottom: ['cargo', '#5b6a48'], shoes: ['sneaker', '#25262a'], extras: ['cap', 'backpack'] },
-      elegante: { top: ['tank', '#b3122e'], jacket: ['blazer', '#141416'], bottom: ['mini', '#b3122e'], shoes: ['heel', '#111'], extras: ['earrings', 'necklace'] } },
+      calle: { top: ['crop', '#151517'], bottom: ['wcargo', '#ecebe7'], shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['earrings', 'necklace'] },
+      sudadera: { top: ['hoodie', '#f2f1ee'], bottom: ['dshorts', '#86a3c8'], shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['earrings', 'cap'] },
+      fiesta: { top: ['tube', '#ee6fa8'], bottom: ['skirt', '#f2f1ee'], shoes: ['sneaker', '#f4f4f2', '#141416'], extras: ['earrings', 'necklace', 'sunglasses'] } },
     inv: [['toolkit', 2], ['phone', 1], ['keys', 1], ['snack', 2], ['headphones', 1]] },
+  { id: 'alba', name: 'Alba Ortega', role: 'Fotógrafa de la isla', g: 'f', skin: '#b27a50', eyes: '#2a1a10', hair: { style: 'bun', color: '#4a2a16' }, bag: '#1d2a55', capColor: '#1d2a55', hoops: '#d8d8dc',
+    outfits: {
+      calle: { top: ['tube', '#1d2a55'], bottom: ['wcargo', '#ecebe7'], shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['earrings', 'necklace', 'watch'] },
+      vaquera: { top: ['crop', '#f6f6f4'], jacket: ['denim', '#6f93c0'], bottom: ['wcargo', '#ecebe7'], shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['earrings'] },
+      fiesta: { top: ['hoodie', '#1d2a55'], bottom: ['skirt', '#141416'], shoes: ['sneaker', '#f4f4f2', '#1d2a55'], extras: ['earrings', 'cap'] } },
+    inv: [['camera', 1], ['phone', 1], ['notebook', 1], ['water', 2], ['map', 1]] },
 ];
-export const OUTFIT_NAMES = { calle: 'Calle', elegante: 'Elegante' };
-export const EXTRA_NAMES = { cap: 'Gorra', sunglasses: 'Gafas de sol', backpack: 'Mochila', watch: 'Reloj', necklace: 'Collar', earrings: 'Pendientes', pocket: 'Pañuelo' };
+export const OUTFIT_NAMES = { calle: 'Calle', elegante: 'Elegante', sudadera: 'Sudadera', chandal: 'Chaqueta deportiva', abrigo: 'Plumífero', universitaria: 'Chaqueta universitaria', fiesta: 'Fiesta', vaquera: 'Chaqueta vaquera' };
+export const EXTRA_NAMES = { cap: 'Gorra', sunglasses: 'Gafas de sol', backpack: 'Mochila', watch: 'Reloj', chain: 'Cadena', necklace: 'Collar', earrings: 'Pendientes', pocket: 'Pañuelo' };
 
 function charMat(lite) {
   return lite ? M('chL', () => new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }))
@@ -469,14 +485,16 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
   const front = y => tr(y) * DX;
   const lathe = (pts, col, gap = 0, dx = DX) => { const g = new THREE.LatheGeometry(pts.map(p => new THREE.Vector2(p[0], p[1])), Math.max(8, sg), Math.PI / 2 + gap, Math.PI * 2 - 2 * gap); g.scale(dx, 1, 1); return colorize(g, col); };
   const sph = (r, col, p, s, a) => part(new THREE.SphereGeometry(r, Math.max(6, sg), Math.max(4, sg >> 1), ...(a || [])), col, { p, s });
-  const upper = dress ? bt[1] : topC;
-  B.push(lathe(TP, upper));
+  const upper = dress ? bt[1] : topC, crop = topT === 'crop' || topT === 'tube', bareSh = topT === 'tank' || crop;
+  const band = (y0, y1, col) => { const pts = []; const yT = TP.at(-1)[1]; if (y0 <= .95) pts.push([0, .95]); pts.push([tr(Math.max(y0, .95)), Math.max(y0, .95)]); for (const p of TP) if (p[1] > y0 && p[1] < y1 && p[0] > 0) pts.push(p); pts.push([tr(Math.min(y1, yT)), Math.min(y1, yT)]); if (y1 >= yT) pts.push([0, yT]); B.push(lathe(pts, col)); };
+  if (crop && !jk) { band(.9, 1.13, skin); if (topT === 'tube') { band(1.12, 1.34, upper); band(1.33, 2, skin); } else band(1.12, 2, upper); }
+  else B.push(lathe(TP, crop ? (topT === 'tube' ? upper : upper) : upper));
   if (F) for (const sd of [-1, 1]) B.push(sph(.058, upper, [.075, 1.245, sd * .068], [.85, .85, 1]));
   const PP = F ? [[0, .8], [.15, .8], [.18, .88], [.172, .96], [.16, 1.0], [0, 1.0]] : [[0, .8], [.15, .8], [.168, .88], [.165, .96], [.16, 1.0], [0, 1.0]];
   B.push(lathe(PP, bt[1]));
   if (bt[0] === 'dress') B.push(lathe([[.16, 1.0], [.19, .85], [.24, .5], [.3, .12], [0, .12]], bt[1]));
   if (bt[0] === 'mini' || bt[0] === 'skirt') B.push(lathe([[.16, 1.0], [.19, .86], [.225, .64], [0, .64]], bt[1]));
-  for (const sd of [-1, 1]) B.push(sph(.064, jk ? jk[1] : (topT === 'tank' ? skin : upper), [0, 1.395, sd * (shZ - .01)]));
+  for (const sd of [-1, 1]) B.push(sph(.064, jk ? (jk[2] || jk[1]) : (bareSh ? skin : upper), [0, 1.395, sd * (shZ - .01)]));
   B.push(part(new THREE.CylinderGeometry(.05, .056, .16, Math.max(6, sg)), skin, { p: [0, 1.5, 0] }));
   B.push(sph(.1, skin, [0, HY, 0], [1, 1.16, .8]));
   B.push(sph(.066, skin, [.028, HY - .075, 0], [1, .85, 1.05]));
@@ -499,9 +517,14 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
   B.push(hcap(hs === 'short' ? 1.45 : 1.6, hs === 'short' ? .45 : .3));
   if (hs === 'curly' && !capOn) { let s2 = 7; const r2 = () => (s2 = s2 * 16807 % 2147483647) / 2147483647; for (let k = 0; k < (lite ? 6 : 26); k++) { const a = r2() * 6.28, b = r2() * 1.1; B.push(sph(.03, hc, [-.01 + Math.sin(b) * Math.cos(a) * .1, HY + .02 + Math.cos(b) * .11, Math.sin(b) * Math.sin(a) * .085])); } }
   if (hs === 'ponytail') { B.push(part(new THREE.CapsuleGeometry(.036, .2, 3, Math.max(6, sg)), hc, { p: [-.135, HY - .07, 0], r: [0, 0, .32] })); B.push(sph(.02, '#c23b5a', [-.112, HY + .025, 0])); }
-  if (hs === 'bob' || hs === 'long') { const lo = hs === 'bob' ? .12 : .32; B.push(lathe([[.1, HY + .05], [.114, HY - .03], [.112, HY - lo + .03], [.098, HY - lo]], hc, .95, .95)); }
+  if (hs === 'wavy') { let s2 = 11; const r2 = () => (s2 = s2 * 16807 % 2147483647) / 2147483647; for (let k = 0; k < (lite ? 5 : 16); k++) { const a = r2() * 6.28, b = r2() * .9; B.push(sph(.042, hc, [-.02 + Math.sin(b) * Math.cos(a) * .09 + (Math.cos(a) > .5 ? .02 : 0), HY + .035 + Math.cos(b) * .1, Math.sin(b) * Math.sin(a) * .08], [1.1, .8, 1])); } }
+  if (hs === 'highpony') { B.push(sph(.03, hc, [-.06, HY + .1, 0])); B.push(part(new THREE.CapsuleGeometry(.042, .36, 3, Math.max(6, sg)), hc, { p: [-.16, HY - .1, 0], r: [0, 0, .2] })); B.push(part(new THREE.TorusGeometry(.03, .008, 4, 10), '#1a1a1a', { p: [-.075, HY + .09, 0], r: [0, Math.PI / 2, .5] })); }
+  if (hs === 'bun') { B.push(sph(.062, hc, [-.03, HY + .13, 0])); if (!lite) { let s2 = 5; const r2 = () => (s2 = s2 * 16807 % 2147483647) / 2147483647; for (let k = 0; k < 14; k++) { const a = r2() * 6.28; B.push(sph(.022, hc, [-.03 + Math.cos(a) * .055, HY + .13 + (r2() - .5) * .07, Math.sin(a) * .055])); } for (const sd of [-1, 1]) B.push(part(new THREE.CapsuleGeometry(.012, .08, 2, 6), hc, { p: [.07, HY - .02, sd * .085] })); } }
+  if (hs === 'bob' || hs === 'long') { const lo = hs === 'bob' ? .12 : .45; B.push(lathe([[.1, HY + .05], [.114, HY - .03], [.112, HY - lo + .03], [.098, HY - lo]], hc, .95, .95)); }
   // clothing details
   if (topT === 'turtle') B.push(part(new THREE.CylinderGeometry(.06, .064, .1, Math.max(6, sg)), topC, { p: [0, 1.5, 0] }));
+  if (topT === 'polo') { for (const sd of [-1, 1]) B.push(part(new THREE.BoxGeometry(.055, .03, .065), topC, { p: [front(1.44) - .012, 1.475, sd * .048], r: [sd * .6, 0, 0] })); B.push(part(new THREE.BoxGeometry(.008, .09, .022), mix(topC, '#000', .08), { p: [front(1.4) + .008, 1.4, 0] })); if (of.emblem && !lite) B.push(sph(.011, of.emblem, [front(1.33) + .006, 1.33, -.075])); }
+  if (of.logo && !lite && !jk) { const lc = of.logo[1], fx = front(1.32) + .007, z0 = -.075, w = .016; for (const [dz, dy, h, rx] of [[-w, 0, .042, 0], [w, 0, .042, 0], [-w / 2, .006, .026, .55], [w / 2, .006, .026, -.55]]) B.push(part(new THREE.BoxGeometry(.004, h, .006), lc, { p: [fx, 1.32 + dy, z0 + dz], r: [rx, 0, 0] })); }
   if (topT === 'shirt') for (const sd of [-1, 1]) B.push(part(new THREE.BoxGeometry(.05, .035, .06), topC, { p: [front(1.44) - .01, 1.47, sd * .045], r: [sd * .5, 0, 0] }));
   if (topT === 'hoodie') {
     B.push(part(new THREE.TorusGeometry(.1, .045, 8, Math.max(8, sg), Math.PI * 1.3), topC, { p: [-.02, 1.46, 0], r: [Math.PI / 2, -.35 * Math.PI, 0] }));
@@ -509,11 +532,14 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
     if (!lite) for (const sd of [-1, 1]) B.push(part(new THREE.BoxGeometry(.006, .12, .008), '#f2f2f2', { p: [front(1.38) + .012, 1.34, sd * .035] }));
   }
   if (jk) {
-    const hem = { bomber: .9, denim: .88, blazer: .78, tux: .78 }[jk[0]] ?? .85, gap = { bomber: .14, denim: .32, blazer: .42, tux: .46 }[jk[0]] ?? .3;
-    const JP = [[.18, hem], [.178, .95], ...TP.filter(p => p[1] > .95 && p[1] < 1.47).map(([r, y]) => [r * 1.09 + .004, y]), [.09, 1.47]];
+    const hem = { bomber: .9, denim: .88, blazer: .78, tux: .78, track: .9, puffer: .86, varsity: .9 }[jk[0]] ?? .85, gap = { bomber: .14, denim: .32, blazer: .42, tux: .46, track: .1, puffer: .08, varsity: .22 }[jk[0]] ?? .3, puf = jk[0] === 'puffer' ? 1.2 : 1.09;
+    const JP = [[.18 * (puf > 1.1 ? 1.12 : 1), hem], [.178 * (puf > 1.1 ? 1.12 : 1), .95], ...TP.filter(p => p[1] > .95 && p[1] < 1.47).map(([r, y]) => [r * puf + .004, y]), [.09, 1.47]];
     B.push(lathe(JP, jk[1], gap));
     if (jk[0] === 'blazer' || jk[0] === 'tux') for (const sd of [-1, 1]) B.push(part(new THREE.BoxGeometry(.012, .26, .075), jk[0] === 'tux' ? '#0d0d0f' : mix(jk[1], '#000', .2), { p: [front(1.28) + .014, 1.29, sd * .075], r: [sd * .3, 0, 0] }));
-    if (jk[0] === 'bomber') B.push(lathe([[.185, .875], [.185, .92]], mix(jk[1], '#000', .3), gap));
+    if (jk[0] === 'bomber' || jk[0] === 'varsity') B.push(lathe([[.185, .875], [.185, .92]], jk[0] === 'varsity' ? '#f2efe8' : mix(jk[1], '#000', .3), gap));
+    if (jk[0] === 'puffer') for (let y = 1.0; y < 1.42; y += .1) B.push(lathe([[tr(y) * 1.22 + .006, y - .012], [tr(y) * 1.22 + .012, y], [tr(y) * 1.22 + .006, y + .012]], mix(jk[1], '#fff', .06), gap));
+    if (jk[0] === 'varsity' && !lite) B.push(part(new THREE.BoxGeometry(.008, .07, .055), '#f2efe8', { p: [front(1.3) + .03, 1.3, -.1] }));
+    if (jk[0] === 'track' || jk[0] === 'varsity') B.push(part(new THREE.TorusGeometry(.075, .02, 6, Math.max(8, sg)), jk[0] === 'varsity' ? '#f2efe8' : jk[1], { p: [0, 1.47, 0], r: [Math.PI / 2, 0, 0], s: [1, 1, .9] }));
     if (jk[0] === 'denim' && !lite) for (const sd of [-1, 1]) B.push(part(new THREE.BoxGeometry(.012, .07, .08), mix(jk[1], '#000', .15), { p: [front(1.28) + .02, 1.28, sd * .1] }));
     if (ex.has('pocket')) B.push(part(new THREE.BoxGeometry(.012, .035, .055), '#ffffff', { p: [front(1.3) + .02, 1.32, -.12] }));
   }
@@ -522,12 +548,13 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
     if (of.tie[0] === 'bow') { for (const sd of [-1, 1]) B.push(part(new THREE.ConeGeometry(.026, .05, 8), tc, { p: [fx, 1.445, sd * .025], r: [sd > 0 ? -Math.PI / 2 : Math.PI / 2, 0, 0] })); B.push(part(new THREE.BoxGeometry(.02, .022, .02), tc, { p: [fx + .004, 1.445, 0] })); }
     else { B.push(part(new THREE.BoxGeometry(.012, .34, .055), tc, { p: [front(1.25) + .012, 1.25, 0] })); }
   }
-  if (['jeans', 'pants', 'cargo'].includes(bt[0]) && (!jk || jk[0] === 'bomber' || jk[0] === 'denim')) {
+  if (['jeans', 'pants', 'cargo', 'cshorts', 'wide', 'wcargo', 'dshorts'].includes(bt[0]) && (!jk || jk[0] === 'bomber' || jk[0] === 'denim')) {
     B.push(part(new THREE.TorusGeometry(.163, .013, 4, Math.max(10, sg)), '#2a1d14', { s: [DX, 1, 1], r: [Math.PI / 2, 0, 0], p: [0, .99, 0] }));
     B.push(part(new THREE.BoxGeometry(.012, .03, .045), '#c9a227', { p: [.165 * DX + .01, .99, 0] }));
   }
+  if (ex.has('chain')) B.push(part(new THREE.TorusGeometry(.078, .009, 5, 24), '#d8d8dc', { s: [.85, 1, 1], r: [Math.PI / 2, 0, -.3], p: [.012, 1.44, 0] }));
   if (ex.has('necklace')) B.push(part(new THREE.TorusGeometry(.072, .005, 4, 20), '#d4af37', { s: [.85, 1, 1], r: [Math.PI / 2, 0, -.35], p: [.015, 1.45, 0] }));
-  if (ex.has('earrings') && !lite) for (const sd of [-1, 1]) B.push(sph(.01, '#d4af37', [0, HY - .04, sd * .083]));
+  if (ex.has('earrings') && !lite) for (const sd of [-1, 1]) { if (def.hoops) B.push(part(new THREE.TorusGeometry(.022, .004, 5, 14), def.hoops, { p: [0, HY - .06, sd * .086] })); else B.push(sph(.01, '#d4af37', [0, HY - .04, sd * .083])); }
   if (ex.has('sunglasses') && !lite) {
     for (const sd of [-1, 1]) { B.push(part(new THREE.BoxGeometry(.01, .034, .048), '#0b0b0d', { p: [.1, HY + .012, sd * .036] })); B.push(part(new THREE.BoxGeometry(.12, .006, .006), '#0b0b0d', { p: [.045, HY + .02, sd * .074] })); }
     B.push(part(new THREE.BoxGeometry(.008, .008, .024), '#0b0b0d', { p: [.103, HY + .02, 0] }));
@@ -535,7 +562,8 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
   if (capOn) {
     const cc = def.capColor || topC;
     B.push(part(new THREE.SphereGeometry(.113, Math.max(6, sg), Math.max(4, sg >> 1), 0, Math.PI * 2, 0, Math.PI / 2), cc, { p: [-.005, HY + .03, 0], s: [1.03, .82, .88] }));
-    B.push(part(new THREE.BoxGeometry(.11, .012, .15), cc, { p: [.105, HY + .045, 0], r: [0, 0, -.12] }));
+    if (def.capStyle === 'bucket') B.push(part(new THREE.CylinderGeometry(.15, .165, .035, Math.max(8, sg)), cc, { p: [-.005, HY + .02, 0], s: [1, 1, .9] }));
+    else { B.push(part(new THREE.BoxGeometry(.11, .012, .15), cc, { p: [.105, HY + .045, 0], r: [0, 0, -.12] })); if (!lite) B.push(sph(.014, '#ffd23f', [.098, HY + .1, 0])); }
   }
   if (ex.has('backpack')) {
     const bc = def.bag || '#2a2c31';
@@ -544,25 +572,28 @@ export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) 
     for (const sd of [-1, 1]) { B.push(part(new THREE.BoxGeometry(.016, .3, .04), mix(bc, '#000', .3), { p: [front(1.26) + .012, 1.27, sd * .09] })); B.push(part(new THREE.BoxGeometry(.24, .016, .04), mix(bc, '#000', .3), { p: [-.02, 1.43, sd * .09] })); }
   }
   // limbs
-  const longS = !!jk || ['shirt', 'turtle', 'hoodie'].includes(topT), ac = jk ? jk[1] : topC;
+  const longS = !!jk || ['shirt', 'turtle', 'hoodie'].includes(topT), ac = jk ? (jk[2] || jk[1]) : topC, aw = jk && jk[0] === 'puffer' ? 1.25 : 1;
   const cap = (r, l, col, y) => part(new THREE.CapsuleGeometry(r, l, 3, Math.max(6, sg)), col, { p: [0, y, 0] });
   const arm = sd => {
     const L = [];
-    if (longS) { L.push(cap(.054, .2, ac, -.15)); L.push(cap(.047, .18, ac, -.4)); }
-    else { L.push(cap(.046, .2, skin, -.15)); L.push(cap(.04, .19, skin, -.4)); if (topT === 'tee') L.push(cap(.058, .08, topC, -.07)); }
+    if (longS) { L.push(cap(.054 * aw, .2, ac, -.15)); L.push(cap(.047 * aw, .18, ac, -.4)); if (jk && jk[0] === 'track' && !lite) for (const o of [-.014, .014]) L.push(part(new THREE.BoxGeometry(.012, .44, .008), '#f4f4f2', { p: [o, -.28, sd * .052] })); if (jk && jk[0] === 'varsity') L.push(part(new THREE.CylinderGeometry(.05, .05, .04, Math.max(6, sg)), jk[1], { p: [0, -.5, 0] })); }
+    else { L.push(cap(.046, .2, skin, -.15)); L.push(cap(.04, .19, skin, -.4)); if (topT === 'tee' || topT === 'polo') L.push(cap(.058, .08, topC, -.07)); }
     L.push(sph(.046, skin, [.005, -.585, 0], [.62, 1.25, .95]));
     if (sd < 0 && ex.has('watch')) L.push(part(new THREE.CylinderGeometry(.046, .046, .028, Math.max(6, sg)), '#cfd0d6', { p: [0, -.5, 0] }));
     return L;
   };
   const leg = sd => {
-    const L = [], lc = bare ? skin : bt[1];
-    L.push(cap(bare ? .068 : .08, .28, lc, -.2)); L.push(cap(bare ? .05 : .062, .36, lc, -.6));
+    const L = [], bk = bt[0], sh = bk === 'cshorts' || bk === 'dshorts', lc = bare ? skin : bt[1];
+    if (sh) { L.push(cap(.072, .28, skin, -.2)); L.push(cap(.05, .36, skin, -.6)); if (bk === 'cshorts') { L.push(part(new THREE.CylinderGeometry(.09, .092, .42, Math.max(6, sg)), bt[1], { p: [0, -.21, 0] })); L.push(part(new THREE.BoxGeometry(.085, .12, .03), mix(bt[1], '#fff', .06), { p: [0, -.26, sd * .095] })); } else L.push(part(new THREE.CylinderGeometry(.088, .09, .14, Math.max(6, sg)), bt[1], { p: [0, -.07, 0] })); }
+    else if (bk === 'wide' || bk === 'wcargo') { L.push(cap(.085, .28, lc, -.2)); L.push(part(new THREE.CylinderGeometry(.078, .105, .5, Math.max(6, sg)), lc, { p: [0, -.64, 0] })); if (bk === 'wcargo') for (const y of [-.3, -.6]) L.push(part(new THREE.BoxGeometry(.08, .12, .03), mix(bt[1], '#000', .06), { p: [0, y, sd * (y < -.5 ? .1 : .095)] })); }
+    else { L.push(cap(bare ? .068 : .08, .28, lc, -.2)); L.push(cap(bare ? .05 : .062, .36, lc, -.6)); }
+    if (of.socks && sh) L.push(part(new THREE.CylinderGeometry(.053, .053, .1, Math.max(6, sg)), of.socks, { p: [0, -.8, 0] }));
     if (bt[0] === 'joggers') L.push(part(new THREE.CylinderGeometry(.06, .06, .05, Math.max(6, sg)), mix(bt[1], '#000', .3), { p: [0, -.79, 0] }));
     if (bt[0] === 'cargo') L.push(part(new THREE.BoxGeometry(.08, .13, .03), mix(bt[1], '#000', .15), { p: [0, -.3, sd * .09] }));
     const [st, scol] = of.shoes;
     if (st === 'heel') { L.push(part(new THREE.BoxGeometry(.2, .05, .075), scol, { p: [.06, -.885, 0], r: [0, 0, -.2] })); L.push(part(new THREE.BoxGeometry(.025, .08, .025), scol, { p: [-.035, -.89, 0] })); }
     else if (st === 'dress') { L.push(part(new THREE.BoxGeometry(.27, .07, .095), scol, { p: [.045, -.895, 0] })); L.push(part(new THREE.BoxGeometry(.275, .02, .1), '#1a1a1a', { p: [.045, -.92, 0] })); }
-    else { L.push(part(new THREE.BoxGeometry(.27, .085, .105), scol, { p: [.04, -.885, 0] })); L.push(part(new THREE.BoxGeometry(.28, .028, .112), scol === '#ffffff' || scol === '#f1f1ef' ? '#d7d7d2' : '#f4f4f2', { p: [.04, -.917, 0] })); }
+    else { if (of.shoes[2] && !lite) { L.push(part(new THREE.BoxGeometry(.13, .05, .112), of.shoes[2], { p: [.01, -.875, 0] })); L.push(part(new THREE.BoxGeometry(.06, .07, .11), of.shoes[2], { p: [-.07, -.87, 0] })); } L.push(part(new THREE.BoxGeometry(.27, .085, .105), scol, { p: [.04, -.885, 0] })); L.push(part(new THREE.BoxGeometry(.28, .028, .112), scol === '#ffffff' || scol === '#f1f1ef' ? '#d7d7d2' : '#f4f4f2', { p: [.04, -.917, 0] })); }
     return L;
   };
   const mat = charMat(lite), root = new THREE.Group();
