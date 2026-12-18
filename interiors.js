@@ -102,16 +102,22 @@ export function createCell() {
   box([1.6, .78, .8], [4.4, .39, 2.6], '#6b5a3a'); box([1.7, .05, .85], [4.4, .8, 2.6], '#3a3025');
   box([.5, .5, .5], [4.4, .25, 3.4], '#2a2c30'); box([.9, 1.4, .6], [-5.3, .7, 3.6], '#7d8794');
   box([3, .02, 1.8], [0, .011, 2.3], '#6f737b');
+  // mesita con la bandeja de comida junto a la pared del fondo
+  box([.8, .7, .5], [.75, .35, -4.15], '#6b5a3a');
   const mesh = new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(mesh);
+  const TP = []; const tb = (sz, p, col) => TP.push(part(new THREE.BoxGeometry(...sz), col, { p }));
+  tb([.6, .04, .4], [.75, .72, -4.15], '#c9c2b0'); tb([.22, .1, .14], [.62, .79, -4.15], '#e0a85a'); tb([.08, .16, .08], [.95, .82, -4.2], '#ffb32b'); tb([.16, .03, .16], [.8, .755, -4.05], '#f4f4f4');
+  const tray = new THREE.Mesh(mergeG(TP), new THREE.MeshLambertMaterial({ vertexColors: true })); scene.add(tray);
   const cv = document.createElement('canvas'); cv.width = 512; cv.height = 96; const g = cv.getContext('2d');
   g.fillStyle = '#1d3f8f'; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = '800 40px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('CALABOZOS · COMISARÍA', 256, 50, 490);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace;
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(3.4, .64), new THREE.MeshBasicMaterial({ map: t })); sign.position.set(-4, 2.6, -D / 2 + .12); scene.add(sign);
   return {
     scene, kind: 'cell', W, D, door: { x: 99, z: 99 }, spots: [], solids: [],
-    spawn: { x: 0, z: -2 }, guard: { x: 3.2, z: 1.6 },
+    spawn: { x: 0, z: -2 }, guard: { x: 3.2, z: 1.6 }, tray,
+    acts: [{ id: 'sleep', x: -1.4, z: -3.05, name: 'Dormir en la litera' }, { id: 'eat', x: .75, z: -3.45, name: 'Comer (bocadillo y zumo)' }, { id: 'wc', x: 2.1, z: -3.25, name: 'Ir al baño' }, { id: 'talk', x: 2.1, z: -.45, name: 'Hablar con el agente' }],
     collide(o, rad) { o.x = Math.max(-2.55 + rad, Math.min(2.55 - rad, o.x)); o.z = Math.max(-4.4 + rad, Math.min(-.15 - rad, o.z));
-      if (o.x < -.3 && o.z < -3.35) o.z = -3.35; if (o.x > 1.7 && o.z < -3.55) o.z = -3.55; },
+      if (o.x < -.3 && o.z < -3.35) o.z = -3.35; if (o.x > 1.7 && o.z < -3.55) o.z = -3.55; if (o.x > .3 && o.x < 1.2 && o.z < -3.75) o.z = -3.75; },
     tick() { },
   };
 }

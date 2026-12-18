@@ -298,6 +298,8 @@ export function makeSignAtlas() {
   S('S62', () => { sq(); arrow([[-18, 46], [-18, -46]], 10, WHT); arrow([[18, 30], [18, -46]], 10, WHT); txt('+', 26, WHT, 42, '900'); });
   S('S63', () => { sq(); arrow([[-24, 46], [-24, -46]], 10, WHT); arrow([[4, 46], [4, -46]], 10, WHT); arrow([[30, 46], [30, -10], [46, -40]], 8, WHT); });
   S('S64', () => { sq(); arrow([[-24, 46], [-24, -46]], 10, WHT); arrow([[24, 46], [24, -46]], 10, WHT); c.fillStyle = WHT; for (let y = -40; y < 46; y += 16) c.fillRect(-2, y, 4, 9); });
+  // panel de zona de radar: fondo azul, cámara blanca y texto
+  S('S990', () => { sq(); c.fillStyle = WHT; rr(-34, -40, 50, 34, 5); c.fill(); c.fillStyle = BLUE; c.beginPath(); c.arc(-9, -23, 10, 0, 7); c.fill(); c.fillStyle = WHT; c.fillRect(16, -32, 14, 18); txt('ZONA DE', 19, WHT, 18, '900'); txt('RADAR', 27, WHT, 42, '900'); });
   // ===== obras: panel de desvío de amarillo y luces =====
   S('BACK', () => { circ(60, '#8a8f96'); });
   S('BACKSQ', () => { c.fillStyle = '#8a8f96'; c.fillRect(-60, -60, 120, 120); });

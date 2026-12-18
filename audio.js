@@ -27,6 +27,8 @@ export function createSfx(AC) {
   // claxon
   const hoG = gain(0), hoF = filt('lowpass', 1800, 1, hoG); osc('square', 415, hoF); osc('square', 523, hoF);
 
+  // lluvia: ruido suave y agudo que sube con la intensidad
+  const rainG = gain(0); noiseSrc().connect(filt('highpass', 1400, .5, filt('lowpass', 7000, .5, rainG)));
   let kind = 'car', rpm = 0, on = false, sirenT = 0;
   const base = { car: [34, 120], bike: [52, 210], truck: [24, 60] };
   function burst(f0, f1, dur, vol, type = 'noise', lp = 1200) {
@@ -82,6 +84,9 @@ export function createSfx(AC) {
     bell() { burst(1250, 1240, .22, .07, 'triangle'); burst(2500, 2480, .12, .03, 'sine'); },
     whistle() { burst(2900, 2950, .35, .06, 'sine'); },
     chime() { burst(660, 660, .5, .12, 'sine'); setTimeout(() => burst(880, 880, .5, .1, 'sine'), 260); setTimeout(() => burst(550, 550, .7, .1, 'sine'), 520); },
-    silence() { for (const g of [engG, skidG, brakeG, windG, trG, sirG, alG, hoG]) set(g.gain, 0, .1); on = false; },
+    rain(v) { set(rainG.gain, Math.min(.16, v * .16), .4); },
+    wiper() { burst(260, 180, .12, .05, 'triangle'); burst(0, 0, .14, .05, 'noise', 900); },
+    washer() { burst(0, 0, .6, .12, 'noise', 3500); burst(90, 70, .3, .06, 'sine'); },
+    silence() { for (const g of [engG, skidG, brakeG, windG, trG, sirG, alG, hoG, rainG]) set(g.gain, 0, .1); on = false; },
   };
 }
