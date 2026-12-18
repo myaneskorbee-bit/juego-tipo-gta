@@ -52,7 +52,7 @@ export function createGarage({ renderer, root, onDrive, onPlayAs, onClose }) {
     } else {
       const def = defOf(charId); ch = buildCharacter(def, outfit, [...exSet()]);
       ch.group.rotation.y = -Math.PI / 2; scene.add(ch.group);
-      controls.target.set(0, 1.0, 0); camera.position.set(1.2, 1.45, 3.4);
+      controls.target.set(0, .9, 0); camera.position.set(1.2, 1.3, 4.2);
       controls.minDistance = 1.4; controls.maxDistance = 6;
     }
     controls.update();
@@ -82,8 +82,8 @@ export function createGarage({ renderer, root, onDrive, onPlayAs, onClose }) {
     } else {
       const def = defOf(charId), inv = loadInv(def), ex = exSet(), it = inv[sel];
       panel.innerHTML = `<div class="glist">${CHARACTERS.map(c => `<button class="gcard${c.id === charId ? ' on' : ''}" data-id="${c.id}"><b>${esc(c.name)}</b><span>${esc(c.role)}</span></button>`).join('')}</div>
-      <h4>Ropa</h4><div class="gseg">${Object.keys(def.outfits).map(k => `<button data-o="${k}" class="${k === outfit ? 'on' : ''}">${OUTFIT_NAMES[k]}</button>`).join('')}</div>
-      <h4>Complementos</h4><div class="gchips">${Object.keys(EXTRA_NAMES).map(k => `<button data-x="${k}" aria-pressed="${ex.has(k)}">${EXTRA_NAMES[k]}</button>`).join('')}</div>
+      ${def.img ? `<p class="gtag">Personaje original de Bahía Sol, tal cual está dibujado. Gira la vista para verle por delante y por detrás.</p>` : `<h4>Ropa</h4><div class="gseg">${Object.keys(def.outfits).map(k => `<button data-o="${k}" class="${k === outfit ? 'on' : ''}">${OUTFIT_NAMES[k]}</button>`).join('')}</div>
+      <h4>Complementos</h4><div class="gchips">${Object.keys(EXTRA_NAMES).map(k => `<button data-x="${k}" aria-pressed="${ex.has(k)}">${EXTRA_NAMES[k]}</button>`).join('')}</div>`}
       <h4>Mochila · ${inv.reduce((s, x) => s + x[1], 0)} objetos</h4><div class="inv">${invGridHTML(inv, sel)}</div>
       <div class="gitem">${it ? `<b>${esc(ITEMS[it[0]].n)}${it[1] > 1 ? ' ×' + it[1] : ''}</b><span>${esc(ITEMS[it[0]].d)}</span><button class="gdrop">Tirar uno</button>` : '<span>Toca un objeto para verlo. En el juego, pulsa <kbd>I</kbd> para usarlo.</span>'}</div>
       <button class="glink grest">Restaurar mochila</button>

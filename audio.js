@@ -62,8 +62,9 @@ export function createSfx(AC) {
     },
     traffic(dist) { set(trG.gain, dist < 60 ? .14 * (1 - dist / 60) ** 2 : 0, .2); set(t1.frequency, 42 + Math.random() * 10, .3); },
     siren(level, red, dt) {
-      sirenT += dt; const hi = Math.floor(sirenT * (red ? 1.4 : 2)) % 2;
-      set(so.frequency, red ? (hi ? 520 : 390) : (hi ? 870 : 650), .01); set(sirG.gain, Math.min(.16, level * .16), .15);
+      // bomberos: grave y lenta · ambulancia: aguda y rápida · policía: dos tonos
+      sirenT += dt; const fire = red === 'fire' || red === true, amb = red === 'amb', hi = Math.floor(sirenT * (fire ? 1.4 : amb ? 2.6 : 2)) % 2;
+      set(so.frequency, fire ? (hi ? 520 : 390) : amb ? (hi ? 960 : 770) : (hi ? 870 : 650), .01); set(sirG.gain, Math.min(.16, level * .16), .15);
     },
     alarm(level, t) { set(alG.gain, level > 0 && Math.floor(t * 4) % 2 ? Math.min(.12, level * .12) : 0, .01); set(ao.frequency, Math.floor(t * 2) % 2 ? 980 : 760, .01); },
     horn(onH) { set(hoG.gain, onH ? .13 : 0, .02); },
@@ -87,6 +88,8 @@ export function createSfx(AC) {
     rain(v) { set(rainG.gain, Math.min(.16, v * .16), .4); },
     wiper() { burst(260, 180, .12, .05, 'triangle'); burst(0, 0, .14, .05, 'noise', 900); },
     washer() { burst(0, 0, .6, .12, 'noise', 3500); burst(90, 70, .3, .06, 'sine'); },
+    // megáfono: ruido de estática y dos tonos de voz filtrada
+    megaphone() { burst(0, 0, .12, .08, 'noise', 2500); for (let i = 0; i < 6; i++) setTimeout(() => burst(320 + Math.random() * 180, 260 + Math.random() * 120, .14, .07, 'square'), 120 + i * 150); },
     silence() { for (const g of [engG, skidG, brakeG, windG, trG, sirG, alG, hoG, rainG]) set(g.gain, 0, .1); on = false; },
   };
 }

@@ -472,7 +472,50 @@ function charMat(lite) {
     : M('chS', () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72, side: THREE.DoubleSide }));
 }
 const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
+// personajes del jugador: las ilustraciones originales (delante y detrás) como figuras que miran a la cámara
+for (const c of CHARACTERS) { c.img = c.id; c.h = c.g === 'f' ? 1.7 : 1.78; }
+const IMGW = { marco: [189, 170], leo: [191, 175], hugo: [197, 174], lucia: [195, 195], sara: [198, 186], alba: [193, 185] };
+const TEXC = {}; let TL = null;
+function charTex(id, side) {
+  const k = id + side; if (TEXC[k]) return TEXC[k];
+  TL = TL || new THREE.TextureLoader();
+  const t = TL.load(`chars/${id}_${side}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (TEXC[k] = t);
+}
+const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _x = new THREE.Vector3(), _y = new THREE.Vector3(), _q = new THREE.Quaternion(), _s = new THREE.Vector3(), _e = new THREE.Euler();
+function buildSprite(def, outfitKey) {
+  const root = new THREE.Group(), H = def.h || 1.75, [wf, wb] = IMGW[def.img] || [190, 180];
+  const mk = (side, w) => {
+    const g = new THREE.PlaneGeometry(H * w / 512, H); g.translate(0, H / 2, 0);
+    const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: charTex(def.img, side), alphaTest: .5, side: THREE.DoubleSide }));
+    m.frustumCulled = false; m.renderOrder = 1; return m;
+  };
+  const F = mk('f', wf), Bk = mk('b', wb), limbs = [];
+  for (let i = 0; i < 4; i++) { const l = new THREE.Object3D(); limbs.push(l); root.add(l); }
+  const blob = new THREE.Mesh(new THREE.CircleGeometry(.32, 16), new THREE.MeshBasicMaterial({ color: 0, transparent: true, opacity: .28, depthWrite: false }));
+  blob.rotation.x = -Math.PI / 2; blob.position.y = .015; blob.scale.set(1, .6, 1);
+  root.add(F, Bk, blob);
+  // antes de pintar, cada cara se orienta hacia la cámara y sólo se ve la que toca (delante o detrás)
+  const face = (mesh, front) => (r, sc, cam) => {
+    const par = mesh.parent; if (!par) return;
+    par.matrixWorld.decompose(_p, _q, _s);
+    _x.set(1, 0, 0).applyQuaternion(_q); _y.set(0, 1, 0).applyQuaternion(_q);
+    const cx = cam.matrixWorld.elements[12] - _p.x, cz = cam.matrixWorld.elements[14] - _p.z;
+    const seesFront = _x.x * cx + _x.z * cz >= 0;
+    const S = _s.y, lim = limbs[0].rotation.z, crouch = limbs[1].scale.y < .9 ? .78 : 1;
+    if (_y.y < .6) { // tumbado: la figura se apoya sobre su eje
+      _m.makeRotationY(Math.PI / 2); if (!front) _m.scale(_s.set(0, 0, 0)); mesh.matrixWorld.multiplyMatrices(par.matrixWorld, _m); return;
+    }
+    if (seesFront !== front) { mesh.matrixWorld.makeScale(0, 0, 0); return; }
+    const yaw = Math.atan2(cx, cz), bob = Math.abs(Math.sin(lim * 3)) * .05 * S;
+    _e.set(0, yaw, lim * .08); _q.setFromEuler(_e);
+    mesh.matrixWorld.compose(_p.set(_p.x, _p.y + bob, _p.z), _q, _s.set(S, S * crouch, S));
+  };
+  F.onBeforeRender = face(F, true); Bk.onBeforeRender = face(Bk, false);
+  return { group: root, limbs, def, outfit: outfitKey, sprite: true };
+}
 export function buildCharacter(def, outfitKey = 'calle', extras = null, o = {}) {
+  if (def.img) return buildSprite(def, outfitKey);
   const lite = !!o.lite, sg = lite ? 7 : o.game ? 12 : 22;
   const of = def.outfits[outfitKey] || Object.values(def.outfits)[0], ex = new Set(extras || of.extras || []), F = def.g === 'f';
   const B = [], skin = def.skin, hc = def.hair.color;
@@ -613,7 +656,7 @@ export function animChar(c, ph, amt) {
   const s = Math.sin(ph) * amt, [a1, l1, a2, l2] = c.limbs;
   a1.rotation.z = -s; l1.rotation.z = s; a2.rotation.z = s; l2.rotation.z = -s;
 }
-export function disposeChar(c) { c.group.traverse(o => { if (o.isMesh) o.geometry.dispose(); }); }
+export function disposeChar(c) { c.group.traverse(o => { if (o.isMesh) { o.geometry.dispose(); if (c.sprite) o.material.dispose(); } }); }
 
 // ---------- inventory ----------
 export const ITEMS = {
