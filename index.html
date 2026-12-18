@@ -163,7 +163,7 @@ body.touch #dash{bottom:auto;top:250px;right:12px}body.touch #carbar{bottom:8px}
 </div>
 <div id="bigmap"><div class="bmw"><canvas id="bm" width="900" height="900"></canvas><div id="gpsl"><h3>📍 GPS de Bahía Sol</h3><div id="gpsi"></div><div id="gpsb"></div><button id="bmX" class="gbtn">Cerrar mapa (M)</button></div></div><p>Toca un lugar de la lista o un punto del mapa y el GPS te marca la ruta</p></div>
 <div id="touch"><div id="joy"><div id="knob"></div></div><div class="tb" id="bE">Subir<br>Bajar</div><div class="tb" id="bB">Freno</div><div class="tb" id="bR">Radio</div><div class="tb" id="bI">Mochila</div><div class="tb" id="bQ">Golpe</div><div class="tb" id="bC">Agachar</div><div class="tb" id="bCam">Cámara</div><div id="carbar"><b id="bTL">◀</b><b id="bLu">Luces</b><b id="bCr">Fijar</b><b id="bAP">Carril</b><b id="bCar">Coche</b><b id="bTR">▶</b></div><div id="cpanel" role="group" aria-label="Mandos del coche"><b data-k="Digit1">◀ Intermit.</b><b data-k="Digit2">⚠ Emergencia</b><b data-k="Digit3">Intermit. ▶</b><b data-k="KeyH">Claxon</b><b data-k="Digit4">Limpias</b><b data-k="Digit5">Lavar</b><b data-k="Digit6">Antiniebla</b><b data-k="Digit7">Ventanillas</b><b data-k="Digit8">Modo</b><b data-k="Digit9">Motor</b><b data-k="KeyL">Luces</b><b data-k="KeyK">Fijar vel.</b><b data-k="KeyB">Sirena</b><b data-k="KeyJ">Megáfono</b></div></div>
-<div id="camz"><button id="zIn" aria-label="Acercar cámara">+</button><button id="zOut" aria-label="Alejar cámara">−</button><button id="zR" aria-label="Centrar cámara">⟲</button></div>
+<div id="camz"><button id="zIn" aria-label="Acercar cámara">+</button><button id="zOut" aria-label="Alejar cámara">−</button><button id="zR" aria-label="Centrar cámara">⟲</button><button id="rL" aria-label="Girar cámara a la izquierda">↶</button><button id="rR" aria-label="Girar cámara a la derecha">↷</button></div>
 <div id="invp"><div class="box" role="dialog" aria-label="Mochila"></div></div>
 <div id="garage"></div>
 <div id="menu">
@@ -1213,7 +1213,7 @@ function big(s){$('big').textContent=s;$('big').style.opacity=1;bigT=2.6}
 function addWanted(n){if(wantCD>0&&n<2)return;const w=wanted;wanted=Math.min(5,wanted+n);evadeT=0;wantCD=2.5;if(wanted>w&&w===0)toast('¡La policía te busca!')}
 let lastHud='';
 const HC2={};function setH(k,v,f){if(HC2[k]!==v){HC2[k]=v;f(v)}}
-function hud(){setH('pts',PTS,v=>{const e=$('pts');e.textContent='🪪 '+v+' pts';e.className=v<6?'low':''});setH('gps',GPS?GPS.ic+' '+GPS.n+' · '+kmS(GPS.dist||0):'',v=>{const e=$('gpsh');e.style.display=v?'block':'none';e.textContent='GPS → '+v});updateDash();setH('cz',state==='play'&&!inside?'flex':'none',v=>$('camz').style.display=v);const st=$('stars');setH('w',wanted+'|'+(wanted&&evadeT>1),()=>{[...st.children].forEach((s,i)=>s.className=i<wanted?'on':'');st.className=wanted&&evadeT>1?'blink':''});
+function hud(){setH('pts',PTS,v=>{const e=$('pts');e.textContent='🪪 '+v+' pts';e.className=v<6?'low':''});setH('gps',GPS?GPS.ic+' '+GPS.n+' · '+kmS(GPS.dist||0):'',v=>{const e=$('gpsh');e.style.display=v?'block':'none';e.textContent='GPS → '+v});updateDash();setH('cz',state==='play'&&!jail&&!(inside&&inside.cv!=null)?'flex':'none',v=>$('camz').style.display=v);const st=$('stars');setH('w',wanted+'|'+(wanted&&evadeT>1),()=>{[...st.children].forEach((s,i)=>s.className=i<wanted?'on':'');st.className=wanted&&evadeT>1?'blink':''});
  setH('m',money,v=>$('money').textContent='$'+v.toLocaleString('es'));setH('hp',Math.round(Math.max(0,P.hp)),v=>$('hp').style.width=v+'%');setH('cb',!!P.car,v=>$('cbw').style.display=v?'block':'none');if(P.car)setH('chp',Math.round(Math.max(0,P.car.hp)),v=>$('chp').style.width=v+'%');
  setH('sd',P.car&&state==='play'?'block':'none',v=>$('speed').style.display=v);if(P.car)setH('sp',Math.round(Math.hypot(P.car.vx,P.car.vz)*3.6),v=>$('speed').firstChild.nodeValue=v);
  setH('mm',state==='play'&&!inside?'block':'none',v=>$('mm').style.display=v);setH('ck',clockStr()+(nightF>.5?' ☾':' ☀'),v=>$('clock').textContent=v);if(inside||state!=='play')setH('st','',()=>$('street').style.display='none');
@@ -1275,12 +1275,18 @@ tz.addEventListener('pointermove',e=>{if(CP.has(e.pointerId)){CP.set(e.pointerId
  if(drag&&drag.id===e.pointerId){yawOff=drag.o+(e.clientX-drag.x)*.014;camPitch=clamp(drag.po+(e.clientY-drag.y)*.008,-.6,1.15);return}if(e.pointerId!==joy.id)return;let dx=e.clientX-joy.ox,dy=e.clientY-joy.oy;const d=Math.hypot(dx,dy);if(d>50){dx*=50/d;dy*=50/d}joy.x=dx/50;joy.y=dy/50;kn.style.transform=`translate(${dx}px,${dy}px)`});
 const jEnd=e=>{if(CP.has(e.pointerId)){CP.delete(e.pointerId);if(pinch&&CP.size<2){pinch=null;saveCam();if(CP.size===1){const[[id,q]]=[...CP.entries()];drag={x:q.x,y:q.y,o:yawOff,po:camPitch,id}}}}if(drag&&drag.id===e.pointerId)drag=null;if(e.pointerId!==joy.id)return;joy.id=null;joy.on=false;joy.x=joy.y=0;jb.style.display='none'};tz.addEventListener('pointerup',jEnd);tz.addEventListener('pointercancel',jEnd);
 $('bE').addEventListener('pointerdown',e=>{e.stopPropagation();if(state==='play')toggleCar()});
+let rotHold=0;for(const[id,d]of[['rL',-1],['rR',1]]){const el=$(id);el.addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();rotHold=d});for(const ev of['pointerup','pointerleave','pointercancel'])el.addEventListener(ev,()=>{rotHold=0})}
 for(const[id,fn]of[['zIn',()=>camZoom(.8)],['zOut',()=>camZoom(1.25)],['zR',camReset]])$(id).addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(state==='play'&&!jail)fn()});
 $('bCar').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();$('cpanel').classList.toggle('on')});
 $('cpanel').addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();const b=e.target.closest('b[data-k]');if(!b||!P.car)return;const k=b.dataset.k;if(k==="KeyH"){hornT=.5}else if(k==='KeyL')cycleLights();else if(k==='KeyK')toggleCruise();else if(k==='KeyB')toggleSiren();else if(k==='KeyJ')megaphone();else carKey(k)});
 for(const[id,fn]of[['bC',()=>{if(!P.car&&!P.onTrain&&!inside)toggleCrouch()}],['bCam',cycleCam],['bTL',()=>AP?apInput(-1):setBlink(-1)],['bTR',()=>AP?apInput(1):setBlink(1)],['bLu',cycleLights],['bCr',toggleCruise],['bAP',apToggle]])$(id).addEventListener('pointerdown',e=>{e.stopPropagation();e.preventDefault();if(state==='play')fn()});$('bR').addEventListener('pointerdown',e=>{e.stopPropagation();if(state==='play')toggleRadio()});
 $('bI').addEventListener('pointerdown',e=>{e.stopPropagation();if(state==='play')toggleInv()});$('bQ').addEventListener('pointerdown',e=>{e.stopPropagation();if(state==='play')punch()});$('bB').addEventListener('pointerdown',e=>{e.stopPropagation();touchBrake=true});['pointerup','pointercancel','pointerleave'].forEach(t=>$('bB').addEventListener(t,()=>touchBrake=false));
-$('mm').addEventListener('click',()=>{if(state==='play')toggleMap()});$('cvp').addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button[data-c]');if(!b)return;e.preventDefault();if(b.dataset.c==='x')camView(0,true);else camView(+b.dataset.c)});
+$('mm').addEventListener('click',()=>{if(state==='play')toggleMap()});{const rc=new THREE.Raycaster(),v2=new THREE.Vector2();let pd=null;cv.addEventListener('pointerdown',e=>{pd={x:e.clientX,y:e.clientY}});
+ cv.addEventListener('pointerup',e=>{if(!pd||state!=='play'||!inside||inside.it.kind!=='ctc'||inside.cv!=null||inside.wall)return;if(Math.hypot(e.clientX-pd.x,e.clientY-pd.y)>8)return;pd=null;
+  v2.set(e.clientX/innerWidth*2-1,-(e.clientY/innerHeight)*2+1);rc.setFromCamera(v2,icam);const hits=rc.intersectObjects(inside.it.scene.children,true),hit=hits.find(h=>h.object.userData.mon!=null||h.object===inside.it.bigScreen);if(!hit){const h0=hits[0];if(h0&&h0.point.x<-inside.it.W/2+.6){let bi=-1,bd=3;inside.it.mons.forEach((m,i)=>{const d=Math.hypot(m.y-h0.point.y,m.z-h0.point.z);if(d<bd){bd=d;bi=i}});if(bi>=0){inside.cv=Math.max(0,inside.it.rts[bi].si);$('cvp').style.display='block';cvLabel()}}return}const o=hit.object;
+  if(o.userData.mon!=null){const r=inside.it.rts[o.userData.mon];inside.cv=Math.max(0,r.si);$('cvp').style.display='block';cvLabel();toast('Cámara de '+stName(STN[inside.cv])+' en grande')}
+  else if(o===inside.it.bigScreen)inside.wall=true})}
+$('cvp').addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button[data-c]');if(!b)return;e.preventDefault();if(b.dataset.c==='x')camView(0,true);else camView(+b.dataset.c)});
 $('tkp').addEventListener('pointerdown',e=>{e.stopPropagation();const b=e.target.closest('button[data-st]');if(b){e.preventDefault();buyTicket(b.dataset.st)}});
 $('bigmap').addEventListener('click',e=>{if(e.target.id==='bigmap'||e.target.id==='bmX')toggleMap()});
 $('bm').addEventListener('click',e=>{const r=e.target.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*900,my=(e.clientY-r.top)/r.height*900,k=900/MZ;
@@ -1531,7 +1537,7 @@ function enterCTC(h){const it=createControl();if(P.mesh.parent)P.mesh.parent.rem
  it.ops=it.seats.map(s=>{const g=makePed(false);scene.remove(g.group);it.scene.add(g.group);g.group.position.set(s.x,-.38,s.z);g.group.rotation.set(0,Math.PI/2,0);seatPose(g,true);g.ph=Math.random()*6;return g});
  const stand=(x,z,a,kind)=>{const g=makePed(kind);scene.remove(g.group);it.scene.add(g.group);g.group.position.set(x,0,z);g.group.rotation.set(0,-a,0);g.stand=true;it.ops.push(g);return g};
  stand(2.4,-1.9,Math.PI,false);stand(-it.W/2+3.6,-4.5,Math.PI,false);stand(it.W/2-2.6,5,Math.PI,false);
- it.rts=it.mons.map(m=>{const rt=new THREE.WebGLRenderTarget(384,192);rt.texture.colorSpace=THREE.SRGBColorSpace;const ms=new THREE.Mesh(new THREE.PlaneGeometry(m.w,m.h),new THREE.MeshBasicMaterial({map:rt.texture}));ms.position.set(m.x,m.y,m.z);ms.rotation.y=Math.PI/2;it.scene.add(ms);
+ it.rts=it.mons.map(m=>{const rt=new THREE.WebGLRenderTarget(384,192);rt.texture.colorSpace=THREE.SRGBColorSpace;const ms=new THREE.Mesh(new THREE.PlaneGeometry(m.w,m.h),new THREE.MeshBasicMaterial({map:rt.texture}));ms.userData.mon=it.mons.indexOf(m);ms.position.set(m.x,m.y,m.z);ms.rotation.y=Math.PI/2;it.scene.add(ms);
   const c=document.createElement('canvas');c.width=256;c.height=36;const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;const lb=new THREE.Mesh(new THREE.PlaneGeometry(m.w*.6,.28),new THREE.MeshBasicMaterial({map:t}));lb.position.set(m.x+.02,m.y-m.h/2+.16,m.z-m.w*.2);lb.rotation.y=Math.PI/2;it.scene.add(lb);
   return{rt,cam:new THREE.PerspectiveCamera(58,2,.5,700),c,t,si:-1}});
  ctcT=0;ctcMi=0;if(sfx){sfx.door();sfx.traffic(1e9);sfx.siren(0,false,0)}toast('Estación Central · Centro de control: mira los trenes en directo, las cámaras y la taquilla')}
@@ -1552,28 +1558,29 @@ function ctcWall(it){const c=it.wall.cv,g=c.getContext('2d'),W=c.width,H=c.heigh
  g.strokeStyle='#3a4458';g.lineWidth=10;g.beginPath();RAIL.smp.forEach((p,i)=>{const[a,b]=M(p.x,p.z);i?g.lineTo(a,b):g.moveTo(a,b)});g.closePath();g.stroke();g.strokeStyle='#8a96ad';g.lineWidth=2;g.stroke();
  for(const x of LX){const[a,b]=M(x.x,x.z);g.fillStyle=x.down>.5?'#ff3b30':'#3dff7a';g.fillRect(a-4,b-4,8,8)}
  g.font='700 15px Arial,sans-serif';STN.forEach(st=>{const[a,b]=M(st.px,st.pz);g.fillStyle='#fff';g.beginPath();g.arc(a,b,7,0,7);g.fill();g.fillStyle='#cfd8e8';g.fillText(stName(st).replace('Estación ',''),a+10,b-8)});
- for(const tr of TRAINS){if(!tr.units.length)continue;const p=tr.units[0],[a,b]=M(p.x,p.z);g.fillStyle=tr.line.col;g.beginPath();g.arc(a,b,12,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.font='800 13px Arial,sans-serif';g.textAlign='center';g.fillText(tr.line.id,a,b+5);g.textAlign='left'}
+ for(const tr of TRAINS){if(!tr.units.length)continue;const p=tr.units[0],[a,b]=M(p.x,p.z),q=tr.units[tr.units.length-1],[a2,b2]=M(q.x,q.z);g.strokeStyle=tr.line.col;g.lineWidth=9;g.lineCap='round';g.beginPath();g.moveTo(a2,b2);g.lineTo(a,b);g.stroke();g.fillStyle=tr.line.col;g.beginPath();g.arc(a,b,12,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();g.fillStyle='#fff';g.font='800 13px Arial,sans-serif';g.textAlign='center';g.fillText(tr.line.id,a,b+5);g.textAlign='left'}
  const tx=mw+20;g.fillStyle='#ffb020';g.font='800 22px Arial,sans-serif';g.fillText('LÍNEA  ESTADO           PRÓXIMA ESTACIÓN       LLEGA',tx,80);g.font='700 20px Arial,sans-serif';
  TRAINS.forEach((tr,k)=>{const y=118+k*40;g.fillStyle=tr.line.col;g.fillRect(tx,y-24,58,32);g.fillStyle='#fff';g.fillText(tr.line.id,tx+12,y);g.fillStyle='#cfd8e8';g.fillText(tr.st==='stop'?'En andén':Math.round(tr.v*3.6)+' km/h',tx+80,y);g.fillText(stName(STN[tr.next]).replace('Estación ','').slice(0,18),tx+250,y);g.fillStyle='#ffd27a';g.textAlign='right';g.fillText(minTxt(etaTo(tr,tr.next)),W-20,y);g.textAlign='left'});
  g.fillStyle='#ffb020';g.font='800 20px Arial,sans-serif';g.fillText('HORARIO · PRÓXIMO TREN POR ESTACIÓN',tx,296);g.font='600 17px Arial,sans-serif';
  STN.forEach((st,i)=>{const y=324+(i%4)*36,x=tx+(i>>2)*350,r=st.rows&&st.rows[0];g.fillStyle='#cfd8e8';g.fillText(stName(st).replace('Estación ','').slice(0,16),x,y);if(r){g.fillStyle=r.tr.line.col;g.fillRect(x+180,y-16,40,22);g.fillStyle='#fff';g.fillText(r.tr.line.id,x+186,y);g.fillStyle='#ffd27a';g.fillText(minTxt(r.e),x+230,y)}});
  it.wall.tex.needsUpdate=true}
 const FEED=new THREE.PerspectiveCamera(62,1,.5,900);
-function stCam(cam,si){const st=STN[((si%STN.length)+STN.length)%STN.length],ra=railAt(st.s+36),rb=railAt(st.s-30);cam.position.set(st.px+(st.px-ra.x)*.4,heightAt(st.px,st.pz)+7,st.pz+(st.pz-ra.z)*.4);cam.lookAt((ra.x+rb.x)/2,ra.h+1,(ra.z+rb.z)/2);return st}
+function stCam(cam,si){const st=STN[((si%STN.length)+STN.length)%STN.length],q=st.pl;if(!q){const ra=railAt(st.s+36);cam.position.set(st.px,ra.h+8,st.pz);cam.lookAt(ra.x,ra.h,ra.z);return st}
+ cam.position.set(q.cx-q.tx*34+q.nx*9,q.y+8.5,q.cz-q.tz*34+q.nz*9);cam.lookAt(q.cx+q.tx*10+q.nx*1.5,q.y+.6,q.cz+q.tz*10+q.nz*1.5);return st}
 function feedRender(cam,rt){const vis=[];for(const tr of TRAINS)for(const u of tr.units){vis.push(u.g.visible);u.g.visible=true}const vv=vegChunks.map(v=>v.im.visible);for(const v of vegChunks)v.im.visible=true;
  if(rt){renderer.setRenderTarget(rt);renderer.render(scene,cam);renderer.setRenderTarget(null)}else{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();renderer.render(scene,cam)}
  let k=0;for(const tr of TRAINS)for(const u of tr.units)u.g.visible=vis[k++];vegChunks.forEach((v,i)=>v.im.visible=vv[i])}
 function camView(d,close){const I=inside;if(!I)return;if(close){I.cv=null;$('cvp').style.display='none';FEED.aspect=1;return}I.cv=((I.cv+d)%STN.length+STN.length)%STN.length;cvLabel()}
 function cvLabel(){const I=inside;if(!I||I.cv==null)return;const st=STN[I.cv],r=st.rows&&st.rows[0],hr=(6+dayT*24)%24;$('cvt').innerHTML='<i>●</i> EN DIRECTO · CAM '+(I.cv+1)+' · '+esc(stName(st))+' · '+String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0')+(r?' · <b style="background:'+r.tr.line.col+'">'+r.tr.line.id+'</b> '+minTxt(r.e):'')}
 function ctcTick(it,dt){for(const g of it.ops){if(g.stand){animChar(g,0,0);continue}g.ph+=dt*9;const[a1,,a2]=g.limbs;a1.rotation.z=.9+Math.sin(g.ph)*.08;a2.rotation.z=.9+Math.sin(g.ph+1.7)*.08}
- ctcT-=dt;if(ctcT<=0){ctcT=.5;ctcWall(it)}
+ ctcT-=dt;if(ctcT<=0){ctcT=.12;ctcWall(it)}
  // una cámara por fotograma, en turnos
- const m=it.rts[ctcMi++%it.rts.length],k=it.rts.indexOf(m),si=(k+ctcPage*6)%STN.length,st=STN[si],ra=railAt(st.s+36),rb=railAt(st.s-30);
+ for(let rep=0;rep<2;rep++){const m=it.rts[ctcMi++%it.rts.length],k=it.rts.indexOf(m),si=(k+ctcPage*6)%STN.length,st=STN[si],ra=railAt(st.s+36),rb=railAt(st.s-30);
  m.cam.position.set(st.px+(st.px-ra.x)*.4,heightAt(st.px,st.pz)+7,st.pz+(st.pz-ra.z)*.4);m.cam.lookAt((ra.x+rb.x)/2,ra.h+1,(ra.z+rb.z)/2);
  m.si=si;
  it.lbT=(it.lbT||0)-dt;if(it.lbT<=0){it.lbT=1;cvLabel();for(const r of it.rts){const st=STN[r.si]||STN[0],g=r.c.getContext('2d'),hr=(6+dayT*24)%24;g.clearRect(0,0,256,36);g.fillStyle='rgba(0,0,0,.75)';g.fillRect(0,0,256,36);g.fillStyle=Math.floor(T*2)%2?'#ff3b30':'#7a1010';g.beginPath();g.arc(14,18,6,0,7);g.fill();g.fillStyle='#fff';g.font='700 17px Arial,sans-serif';g.fillText((r.si+1)+' '+stName(st).slice(0,13)+' '+String(Math.floor(hr)).padStart(2,'0')+':'+String(Math.floor(hr%1*60)).padStart(2,'0'),26,24,226);r.t.needsUpdate=true}}
- if(inside.cv==null)feedRender(m.cam,m.rt)}
-function updateInside(dt){tickTimers(dt);if(!inside)return;const I=inside,it=I.it;P.mesh.visible=true;if(jail){updateJail(dt);if(!inside)return}
+ if(inside.cv==null)feedRender(m.cam,m.rt)}}
+function updateInside(dt){tickTimers(dt);if(rotHold||keys.Comma||keys.Period)yawOff+=(rotHold||(keys.Period?1:-1))*dt*1.8;if(!inside)return;const I=inside,it=I.it;P.mesh.visible=true;if(jail){updateJail(dt);if(!inside)return}
  const[kx,ky]=axes(),hb=keys.Space||touchBrake||(wheelOn()&&pedB);
  let mx=kx,my=ky;if(joy.on){mx=joy.x;my=joy.y}const m=Math.hypot(mx,my);
  if(I.cv!=null||I.wall){mx=my=0}if(Math.hypot(mx,my)>.15){const m2=Math.hypot(mx,my),sp=(hb?6:3.4)*Math.min(1,m2),cy=jail?1:Math.cos(yawOff),sy=jail?0:Math.sin(yawOff),vx=(mx*cy+my*sy)/m2,vz=(-mx*sy+my*cy)/m2;I.x+=vx*sp*dt;I.z+=vz*sp*dt;I.a+=angD(I.a,Math.atan2(vz,vx))*Math.min(1,dt*12);P.walk+=dt*sp*2.4;P.mv=sp}else P.mv=0;
@@ -1793,7 +1800,7 @@ function updateJail(dt){const j=jail,I=inside;j.t-=dt*(j.sleep?5:1);j.gx+=j.gd*d
 // ---------------- cámaras: tercera persona, primera persona y personalizada ----------------
 const CW2=(u,lx,ly,lz)=>{const ca=Math.cos(u.a),sa=Math.sin(u.a);return[u.x+ca*lx-sa*lz,u.y+ly,u.z+sa*lx+ca*lz]};
 const SEAT0={x:.56,z:-.95},SEAT=SEAT0,camT=new THREE.Vector3(),camL=new THREE.Vector3();
-function placeCamera(dt,spd){const yaw=camYaw+yawOff,fp=camMode==='1ª',lib=camMode==='libre',pc=fp?-camPitch:camPitch;let snap=false;
+function placeCamera(dt,spd){if(rotHold||keys.Comma||keys.Period)yawOff+=(rotHold||(keys.Period?1:-1))*dt*1.8;const yaw=camYaw+yawOff,fp=camMode==='1ª',lib=camMode==='libre',pc=fp?-camPitch:camPitch;let snap=false;
  camera.near=fp?.06:.3;
  if(P.ch&&(!P.car||P.car.bike))P.ch.group.visible=!fp;
  if(P.car&&P.car.dash)P.car.dash.visible=fp&&!P.car.bike;if(P.car&&!P.car.bike){const c=P.car,h=fp;if(c.fpH!==h){c.fpH=h;for(const m of c.parts)m.visible=!h}}

@@ -135,7 +135,7 @@ export function createControl() {
   // paredes sólo al fondo y a los lados (la cámara mira desde la puerta)
   box([W, WH, .3], [0, WH / 2, -D / 2], '#c9ced6', false); box([.3, WH, D], [-W / 2, WH / 2, 0], '#bfc5ce', false); box([.3, WH, D], [W / 2, WH / 2, 0], '#bfc5ce', false);
   box([W, .25, .35], [0, .12, D / 2], '#9aa1ac', false);
-  box([W, .4, .4], [0, WH - .2, -D / 2 + .2], '#d62828', false); // franja corporativa
+  box([.35, .4, D], [W / 2 - .2, WH - .2, 0], '#d62828', false); // franja corporativa en los laterales
   // marco de la pantalla gigante
   box([17, 5.1, .2], [0, 2.75, -D / 2 + .25], '#15181f', false);
   // puestos de operadores: dos filas de tres mesas con dos pantallas cada una
@@ -149,8 +149,8 @@ export function createControl() {
   }
   // monitores de cámaras en la pared izquierda (2 × 3)
   const mons = [];
-  for (let i = 0; i < 6; i++) { const r = Math.floor(i / 3), c = i % 3, z = -6 + c * 4.3, y = 3.4 - r * 2.2; box([.15, 2, 3.9], [-W / 2 + .2, y, z], '#15181f', false); mons.push({ x: -W / 2 + .3, y, z, w: 3.6, h: 1.8 }); }
-  box([2.5, .9, 8], [-W / 2 + 2.2, .45, -2], '#4a505c'); // mesa de vigilancia
+  for (let i = 0; i < 6; i++) { const r = Math.floor(i / 3), c = i % 3, z = -6 + c * 4.3, y = 3.4 - r * 2.2; box([.08, 2.05, 4.05], [-W / 2 + .1, y, z], '#15181f', false); mons.push({ x: -W / 2 + .2, y, z, w: 3.9, h: 1.95 }); }
+  for (const z of [-6, -2, 2]) box([.7, .45, .7], [-W / 2 + 4.2, .22, z + .8], '#20324d', false); // taburetes de vigilancia
   // taquilla a la derecha con mostrador y cristal
   box([1, 1.1, 6], [W / 2 - 3.5, .55, 5], '#7a5a3a'); box([1.1, .06, 6.1], [W / 2 - 3.5, 1.12, 5], '#2a2a2a', false);
   for (let k = 0; k < 3; k++) box([.05, 1.3, 1.8], [W / 2 - 3.5, 1.8, 3.2 + k * 1.95], '#9fc7d9', false);
@@ -160,7 +160,7 @@ export function createControl() {
   scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
   // pantalla gigante (se dibuja desde el juego)
   const cv = document.createElement('canvas'); cv.width = 1600; cv.height = 480; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  const big = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 4.95), new THREE.MeshBasicMaterial({ map: tex })); big.position.set(0, 2.75, -D / 2 + .37); scene.add(big);
+  const big = new THREE.Mesh(new THREE.PlaneGeometry(16.5, 4.95), new THREE.MeshBasicMaterial({ map: tex })); big.position.set(0, 2.75, -D / 2 + .37); scene.add(big); const bigScreen = big;
   // pantallas de las mesas: esquema de vías verde (estático) y horarios
   const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160; { const g = sc.getContext('2d'); g.fillStyle = '#071a12'; g.fillRect(0, 0, 256, 160); g.strokeStyle = '#3dff7a'; g.lineWidth = 3; g.beginPath(); g.moveTo(10, 80); g.lineTo(246, 80); g.moveTo(60, 80); g.lineTo(90, 40); g.lineTo(180, 40); g.lineTo(210, 80); g.stroke(); g.fillStyle = '#ffd23f'; g.fillRect(120, 74, 26, 12); g.fillStyle = '#3dff7a'; g.font = '14px monospace'; for (let i = 0; i < 3; i++) g.fillText('L' + (i + 1) + '  ' + ['VÍA LIBRE', 'OCUPADA', 'EN ANDÉN'][i], 12, 112 + i * 16); }
   const st = new THREE.CanvasTexture(sc); st.colorSpace = THREE.SRGBColorSpace; const sm = new THREE.MeshBasicMaterial({ map: st });
@@ -168,10 +168,10 @@ export function createControl() {
   // carteles
   const label = (txt, bg, w, h, p, ry) => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 96); g.fillStyle = '#fff'; g.font = '800 40px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 50, 490); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: t })); m.position.set(...p); m.rotation.y = ry; scene.add(m); };
   label('TAQUILLA · BILLETES', '#d62828', 3.4, .64, [W / 2 - .2, 3.2, 5], -Math.PI / 2);
-  label('CÁMARAS DE ESTACIONES', '#1f3b99', 4, .75, [-W / 2 + .3, 4.6, -1.7], Math.PI / 2);
+  label('CÁMARAS DE ESTACIONES · EN DIRECTO', '#1f3b99', 4.4, .5, [-W / 2 + .25, 4.7, -1.7], Math.PI / 2);
   label('CENTRO DE CONTROL FERROVIARIO', '#15181f', 7, 1.3, [0, .9, D / 2 - .1], Math.PI);
   return {
-    scene, kind: 'ctc', W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, seats, mons,
+    scene, kind: 'ctc', bigScreen, W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, seats, mons,
     wall: { cv, tex }, spawn: { x: 0, z: D / 2 - 2 },
     acts: [{ id: 'ticket', x: W / 2 - 4.6, z: 5, name: 'Comprar un billete (taquilla)' }, { id: 'chief', x: 0, z: -1.9, name: 'Hablar con la jefa de circulación' }, { id: 'cams', x: -W / 2 + 4, z: -2, name: 'Ver las cámaras de las estaciones en directo' }, { id: 'wall', x: 0, z: -6.6, name: 'Mirar la pantalla gigante de cerca' }, { id: 'hold', x: -3.5, z: 1.7, name: 'Ordenador: retener 20 s el tren que está en el andén' }, { id: 'go', x: 3.5, z: 1.7, name: 'Ordenador: dar salida al tren del andén' }],
     collide(o, rad) {
