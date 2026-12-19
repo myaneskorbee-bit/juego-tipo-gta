@@ -212,6 +212,7 @@ local function save(plr: Player)
 	d.permits = plr:GetAttribute("Permisos") or ""
 	d.points = plr:GetAttribute("Licencia") or 12
 	d.teorico = plr:GetAttribute("Teorico") == true
+	d.age = plr:GetAttribute("Edad")
 	pcall(function()
 		store:SetAsync("p" .. plr.UserId, d)
 	end)
@@ -244,6 +245,9 @@ function Shop.load(plr: Player)
 	end
 	plr:SetAttribute("Permisos", d.permits or "")
 	plr:SetAttribute("Licencia", d.points or 12)
+	if typeof(d.age) == "string" then
+		plr:SetAttribute("Edad", d.age)
+	end
 	if d.points and d.points > 0 and (d.permits or "") ~= "" then
 		plr:SetAttribute("LicenciaDada", true)
 	end
@@ -283,7 +287,7 @@ local function spawnCar(plr: Player, key: string, color: number)
 	d.color = color
 	local look = root.CFrame.LookVector
 	local pos = root.Position + look * 12 + Vector3.new(0, 3, 0)
-	local kind = if key == "moto" or key == "pickup" or key == "van" or key == "bike" or key == "scooter" then key else "car"
+	local kind = if key == "ciclomotor" then "moped" elseif key == "moto" or key == "pickup" or key == "van" or key == "bike" or key == "scooter" then key else "car"
 	local v = Cars.spawn(kind, CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z)), rgb(p[2], p[3], p[4]), key, { max = info.max, acc = info.acc, name = info.name .. " de " .. plr.DisplayName })
 	v.owner = plr
 	myCar[plr] = v

@@ -12,9 +12,31 @@ local QUESTIONS = require(RS:WaitForChild("Shared"):WaitForChild("Questions"))
 local B = require(script.Parent:WaitForChild("Build"))
 local Jobs = require(script.Parent:WaitForChild("Jobs"))
 local Cars = require(script.Parent:WaitForChild("Cars"))
+local Drive = require(script.Parent:WaitForChild("Drive"))
 local rgb = B.rgb
 
+-- edad declarada por el jugador (Roblox no da la edad al juego): "menor" (<16), "16" (16-17) o "18" (18 o más).
+-- Menores de 16: ningún permiso. 16 y 17: solo ciclomotor (AM). 18 o más: todos. El administrador, todo.
+local function ageAllows(plr: Player, cls: string?): (boolean, string)
+	if plr:GetAttribute("Admin") then
+		return true, ""
+	end
+	local e = plr:GetAttribute("Edad")
+	if e == "18" then
+		return true, ""
+	elseif e == "16" then
+		if cls == nil or cls == "AM" then
+			return true, ""
+		end
+		return false, "🔞 Con 16 o 17 años solo puedes sacarte el permiso de ciclomotor (AM). El resto, a partir de los 18"
+	elseif e == "menor" then
+		return false, "🚲 Hasta los 16 años no puedes sacarte ningún permiso. ¡Puedes moverte en bici, patinete, tren o autobús!"
+	end
+	return false, "Primero dinos tu edad en el mostrador de la Jefatura"
+end
+
 local Exam = {}
+Exam.ageAllows = ageAllows
 local folder: Folder
 local W: any
 local G = Config.GROUND
@@ -153,6 +175,15 @@ local function build()
 		if theory[plr] then
 			return
 		end
+		if not plr:GetAttribute("Edad") and not plr:GetAttribute("Admin") then
+			ev:FireClient(plr, "age")
+			return
+		end
+		local okAge, why = ageAllows(plr, nil)
+		if not okAge then
+			Jobs.say(plr, why)
+			return
+		end
 		local now = Lighting.ClockTime
 		local h = math.floor(now) + 2
 		plr:SetAttribute("Cita", h % 24)
@@ -221,10 +252,10 @@ local function build()
 	local sg = B.part(folder, Vector3.new(30, 4, 0.4), CFrame.new(x, y + 8, z + 50), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
 	B.sign(sg, Enum.NormalId.Back, "EXAMEN PRÁCTICO · AUTOESCUELA", rgb(16, 60, 130), rgb(255, 255, 255))
 	B.sign(sg, Enum.NormalId.Front, "EXAMEN PRÁCTICO · AUTOESCUELA", rgb(16, 60, 130), rgb(255, 255, 255))
-	local classes = { { "B", "Coche (B) $200" }, { "A", "Moto (A) $150" }, { "C", "Camión (C) $400" }, { "D", "Autobús (D) $500" }, { "P", "Piloto (P) $900" } }
+	local classes = { { "AM", "Ciclomotor (AM) $100" }, { "B", "Coche (B) $200" }, { "A", "Moto (A) $150" }, { "C", "Camión (C) $400" }, { "D", "Autobús (D) $500" }, { "P", "Piloto (P) $900" } }
 	for k, cl in classes do
-		local p = B.part(folder, Vector3.new(3, 5, 3), CFrame.new(x - 30 + k * 12, y + 2.5, z + 46), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
-		local top = B.part(folder, Vector3.new(3.2, 1.6, 3.2), CFrame.new(x - 30 + k * 12, y + 5.8, z + 46), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+		local p = B.part(folder, Vector3.new(3, 5, 3), CFrame.new(x - 36 + k * 11, y + 2.5, z + 46), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
+		local top = B.part(folder, Vector3.new(3.2, 1.6, 3.2), CFrame.new(x - 36 + k * 11, y + 5.8, z + 46), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
 		B.sign(top, Enum.NormalId.Back, "PERMISO " .. cl[1], rgb(255, 255, 255), rgb(16, 60, 130))
 		local pr = prompt(p, "Examen práctico " .. cl[2], "Autoescuela", 0.5)
 		pr.Triggered:Connect(function(plr)
@@ -333,7 +364,7 @@ end
 -- examen de piloto: despegar del aeropuerto, pasar por 3 balizas en el aire y aterrizar en la pista
 local AIR = { Vector3.new(800, G, -120), Vector3.new(500, G + 120, -500), Vector3.new(200, G + 120, -200), Vector3.new(560, G + 120, 300), Vector3.new(800, G, 100) }
 -- precio de cada examen práctico (la tasa se paga siempre, también el administrador)
-local PRICE = { B = 200, A = 150, C = 400, D = 500, P = 900 }
+local PRICE = { AM = 100, B = 200, A = 150, C = 400, D = 500, P = 900 }
 
 function Exam.startPractical(plr: Player, cls: string)
 	if practical[plr] then
@@ -344,8 +375,16 @@ function Exam.startPractical(plr: Player, cls: string)
 		Jobs.say(plr, "Primero tienes que aprobar el examen teórico (pide cita en el mostrador)")
 		return
 	end
-	local p = plr:GetAttribute("Permisos")
-	if typeof(p) == "string" and string.find(p, cls, 1, true) then
+	if not plr:GetAttribute("Edad") and not plr:GetAttribute("Admin") then
+		ev:FireClient(plr, "age")
+		return
+	end
+	local okAge, why = ageAllows(plr, cls)
+	if not okAge then
+		Jobs.say(plr, why)
+		return
+	end
+	if Drive.permits(plr)[cls] then
 		Jobs.say(plr, "Ya tienes el permiso " .. cls)
 		return
 	end
@@ -357,7 +396,7 @@ function Exam.startPractical(plr: Player, cls: string)
 	end
 	m.Value -= price
 	Jobs.say(plr, "💶 Tasa del examen práctico pagada: $" .. price)
-	local kind = if cls == "A" then "moto" elseif cls == "C" then "truck" elseif cls == "D" then "bus" elseif cls == "P" then "plane" else "car"
+	local kind = if cls == "AM" then "moped" elseif cls == "A" then "moto" elseif cls == "C" then "truck" elseif cls == "D" then "bus" elseif cls == "P" then "plane" else "car"
 	local cf = if cls == "P" then CFrame.new(800, G + 3.5, 150) else CFrame.new(POS.X - 20, G + 3, POS.Z + 62) * CFrame.Angles(0, -math.pi / 2, 0)
 	if cls == "P" and plr.Character then
 		plr.Character:PivotTo(cf + Vector3.new(0, 6, 0))
@@ -371,7 +410,7 @@ function Exam.startPractical(plr: Player, cls: string)
 	B.weld(v.chassis, sgn)
 	B.sign(sgn, Enum.NormalId.Front, "L", rgb(31, 95, 191), rgb(255, 255, 255))
 	B.sign(sgn, Enum.NormalId.Back, "AUTOESCUELA", rgb(31, 95, 191), rgb(255, 255, 255))
-	if kind ~= "moto" and kind ~= "plane" then
+	if kind ~= "moto" and kind ~= "moped" and kind ~= "plane" then
 		local door = B.part(v.model, Vector3.new(0.1, 1.4, 3.4), v.chassis.CFrame * CFrame.new(3.27, 1.6, -0.5), rgb(255, 255, 255), Enum.Material.SmoothPlastic, false)
 		door.Massless = true
 		door.CanCollide = false
@@ -380,7 +419,7 @@ function Exam.startPractical(plr: Player, cls: string)
 	end
 	-- profesor de copiloto y examinador detrás (en la moto van en el coche de la autoescuela que te sigue: aquí van de pie en la parada)
 	local npcs = {}
-	if kind ~= "moto" and kind ~= "plane" then
+	if kind ~= "moto" and kind ~= "moped" and kind ~= "plane" then
 		local prof = npc(v.chassis.CFrame * CFrame.new(1.4, 0.4, 1), rgb(31, 95, 191), "Profesor de autoescuela", v.model)
 		local exa = npc(v.chassis.CFrame * CFrame.new(-1.2, 0.4, 4.5), rgb(60, 60, 66), "Examinador DGT", v.model)
 		for _, m in { prof, exa } do
@@ -473,6 +512,15 @@ function Exam.build(world: any)
 	build()
 	buildRoute()
 	ev.OnServerEvent:Connect(function(plr: Player, what: any, data: any)
+		if what == "age" then
+			-- la edad se declara una sola vez (el administrador puede cambiarla)
+			if (data == "menor" or data == "16" or data == "18") and (not plr:GetAttribute("Edad") or plr:GetAttribute("Admin")) then
+				plr:SetAttribute("Edad", data)
+				local _, why = ageAllows(plr, nil)
+				Jobs.say(plr, if data == "18" then "🪪 Edad registrada: 18 o más. Ya puedes pedir cita para el teórico" elseif data == "16" then "🪪 Edad registrada: 16-17. Puedes sacarte el permiso de ciclomotor (AM)" else why)
+			end
+			return
+		end
 		if what == "submit" then
 			local t = theory[plr]
 			-- no se puede entregar antes del minuto 10

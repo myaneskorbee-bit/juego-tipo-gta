@@ -778,6 +778,36 @@ button(bar, "?", UDim2.new(), UDim2.new(0, 50, 1, 0), DARK, function()
 	openMenu("ayuda")
 end)
 
+-- ---------------- edad (antes de sacarse un permiso) ----------------
+local ageBox = Instance.new("Frame")
+ageBox.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
+ageBox.Position = UDim2.new(0.5, -300, 0.5, -200)
+ageBox.Size = UDim2.new(0, 600, 0, 400)
+ageBox.Visible = false
+ageBox.ZIndex = 30
+ageBox.Parent = gui
+corner(ageBox, 14)
+local ageHead = label(ageBox, "JEFATURA PROVINCIAL DE TRÁFICO · Edad", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 44), Color3.fromRGB(16, 60, 130))
+ageHead.ZIndex = 31
+local ageTxt = label(ageBox, "⚠️ Antes de sacarte un permiso dinos tu edad (la misma que tienes en tu cuenta de Roblox).\n\n"
+	.. "• Menos de 16 años: no puedes sacarte ningún permiso.\n"
+	.. "• 16 o 17 años: solo el de ciclomotor (AM).\n"
+	.. "• 18 o más: todos (moto, coche, camión, autobús, piloto).\n\n"
+	.. "Recuerda: si mientes con tu edad, estás incumpliendo las normas. Solo se puede elegir una vez.", UDim2.new(0, 20, 0, 54), UDim2.new(1, -40, 0, 250), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
+ageTxt.ZIndex = 31
+ageTxt.TextScaled = false
+ageTxt.TextSize = 19
+ageTxt.TextWrapped = true
+ageTxt.TextXAlignment = Enum.TextXAlignment.Left
+ageTxt.TextYAlignment = Enum.TextYAlignment.Top
+for k, opt in { { "menor", "Menos de 16" }, { "16", "16 o 17 años" }, { "18", "18 o más" } } do
+	local b = button(ageBox, opt[2], UDim2.new(0, 20 + (k - 1) * 190, 1, -76), UDim2.new(0, 180, 0, 56), Color3.fromRGB(31, 95, 191), function()
+		RS:WaitForChild("Exam"):FireServer("age", opt[1])
+		ageBox.Visible = false
+	end)
+	b.ZIndex = 31
+end
+
 -- ---------------- examen teórico ----------------
 local examEv = RS:WaitForChild("Exam") :: RemoteEvent
 local exam = Instance.new("Frame")
@@ -933,7 +963,8 @@ examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 			phoneEv:FireServer("open", false)
 		end
 		drawQ()
-	elseif kind == "result" then
+	elseif kind == "age" then
+		ageBox.Visible = true
 		exam.Visible = false
 		toast(if a then "✅ APTO en el teórico (" .. b .. " fallos)" else "❌ NO APTO (" .. b .. " fallos)")
 	elseif kind == "cancel" then
@@ -1109,6 +1140,15 @@ RunService.RenderStepped:Connect(function(dt)
 		PPS.Enabled = true
 	end
 	if s and s:IsA("VehicleSeat") then
+		-- qué estás conduciendo y qué permiso pide
+		local tipo = s.Parent and s.Parent:GetAttribute("Tipo")
+		if tipo then
+			trainBox.Visible = true
+			trainBox.Text = "Estás conduciendo: " .. tostring(tipo)
+		end
+		if seatNow ~= s and tipo then
+			toast("Estás conduciendo: " .. tostring(tipo))
+		end
 		seatNow = s
 		dash.Visible = true
 		vbtn.Visible = true

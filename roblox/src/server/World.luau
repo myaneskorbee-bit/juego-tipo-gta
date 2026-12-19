@@ -396,6 +396,10 @@ function World.build()
 					table.insert(World.spots.vehicles, { kind = "truck", cf = CFrame.new(bx - 36 + k * 14, y + 2.6, bz + 10) })
 				end
 				table.insert(World.spots.vehicles, { kind = "bus", cf = CFrame.new(bx + 28, y + 2.6, bz + 10) })
+				-- motos y ciclomotores
+				for k = 0, 3 do
+					table.insert(World.spots.vehicles, { kind = if k < 2 then "moped" else "moto", cf = CFrame.new(bx - 40 + k * 5, y + 1.7, bz + 34) })
+				end
 				table.insert(World.spots.vehicles, { kind = "van", cf = CFrame.new(bx + 28, y + 2.4, bz + 34) })
 				kiosk(folder, bx + 40, bz + 40, y, "CONDUCTOR", rgb(230, 170, 0))
 			else

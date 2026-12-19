@@ -69,6 +69,7 @@ local Config = {
 		{ key = "deportivo", name = "Deportivo", price = 6000, max = 150, acc = 55 },
 		{ key = "super", name = "Superdeportivo", price = 15000, max = 175, acc = 70 },
 		{ key = "moto", name = "Moto", price = 1200, max = 130, acc = 50 },
+		{ key = "ciclomotor", name = "Ciclomotor", price = 800, max = 41, acc = 30 },
 		{ key = "pickup", name = "Pickup", price = 3500, max = 110, acc = 34 },
 		{ key = "van", name = "Furgoneta adaptada", price = 2000, max = 100, acc = 28 },
 		{ key = "bike", name = "Bicicleta", price = 150, max = 30, acc = 16 },

@@ -33,6 +33,7 @@ local SPEC = {
 	pickup = { size = Vector3.new(6.4, 1.3, 15), hover = 2.3, max = 110, acc = 34, turn = 1.5, name = "Pickup" },
 	van = { size = Vector3.new(6.8, 1.4, 15), hover = 2.3, max = 100, acc = 28, turn = 1.4, name = "Furgoneta adaptada" },
 	bike = { size = Vector3.new(1.4, 0.8, 5), hover = 1.2, max = 30, acc = 16, turn = 2.4, name = "Bicicleta" },
+	moped = { size = Vector3.new(2, 0.9, 6), hover = 1.6, max = 41, acc = 30, turn = 2.4, name = "Ciclomotor" },
 	scooter = { size = Vector3.new(1.4, 0.6, 4), hover = 0.9, max = 23, acc = 18, turn = 2.6, name = "Patinete eléctrico" },
 	tractor = { size = Vector3.new(6, 1.4, 10), hover = 2.6, max = 45, acc = 20, turn = 1.6, name = "Tractor" },
 	heli = { size = Vector3.new(6, 2, 20), hover = 2.6, max = 110, acc = 30, turn = 1.6, name = "Helicóptero" },
@@ -255,7 +256,7 @@ function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: s
 		B.sign(sg2, Enum.NormalId.Left, if amb then "AMBULANCIA 112" else "SWAT", bc, if amb then rgb(200, 20, 30) else rgb(255, 255, 255))
 		wheels(3.3, { -5, 5 }, 1.4)
 		logo(3.45, 2.4, -5, 1.2)
-	elseif kind == "moto" then
+	elseif kind == "moto" or kind == "moped" then
 		add(Vector3.new(1.2, 1.4, 5.5), 0, 1.6, 0, color, Enum.Material.SmoothPlastic)
 		add(Vector3.new(1, 0.5, 2.4), 0, 2.5, 1, rgb(20, 20, 20), Enum.Material.Fabric)
 		add(Vector3.new(2.6, 0.3, 0.3), 0, 3.3, -2.4, rgb(150, 150, 150), Enum.Material.Metal)
@@ -391,6 +392,7 @@ local function makeVehicle(parent: Instance, cf: CFrame, kind: string, color: Co
 	end
 	local m = Instance.new("Model")
 	m.Name = sp.name
+	m:SetAttribute("Tipo", Drive.label(kind))
 	m.Parent = parent
 	local ch = B.part(m, sp.size, cf, rgb(40, 40, 44), Enum.Material.Metal, false)
 	ch.Name = "Chasis"
@@ -399,7 +401,7 @@ local function makeVehicle(parent: Instance, cf: CFrame, kind: string, color: Co
 	local lights, extra = Cars.body(m, ch, kind, color, style, true)
 	local seat = Instance.new("VehicleSeat")
 	seat.Size = Vector3.new(2, 1, 2)
-	local seatPos = if kind == "plane" then CFrame.new(0, 3.2, -15) elseif kind == "moto" then CFrame.new(0, 2.6, 0.6) elseif kind == "heli" then CFrame.new(-1.3, 2.2, -6) elseif kind == "boat" then CFrame.new(0, 2.6, -1) elseif kind == "ambulance" or kind == "swat" then CFrame.new(-1.5, 2.6, -5) elseif kind == "tractor" then CFrame.new(0, 4.4, 2) elseif kind == "van" then CFrame.new(-1.5, 2.6, -4.5) elseif kind == "bike" then CFrame.new(0, 3.3, 1) elseif kind == "scooter" then CFrame.new(0, 1.2, 0.4) elseif kind == "bus" then CFrame.new(-2, 2.6, -11.5) elseif kind == "truck" or kind == "fire" then CFrame.new(-1.6, 2.6, -sp.size.Z / 2 + 3) else CFrame.new(-1.3, 2.4, 1)
+	local seatPos = if kind == "plane" then CFrame.new(0, 3.2, -15) elseif kind == "moto" or kind == "moped" then CFrame.new(0, 2.6, 0.6) elseif kind == "heli" then CFrame.new(-1.3, 2.2, -6) elseif kind == "boat" then CFrame.new(0, 2.6, -1) elseif kind == "ambulance" or kind == "swat" then CFrame.new(-1.5, 2.6, -5) elseif kind == "tractor" then CFrame.new(0, 4.4, 2) elseif kind == "van" then CFrame.new(-1.5, 2.6, -4.5) elseif kind == "bike" then CFrame.new(0, 3.3, 1) elseif kind == "scooter" then CFrame.new(0, 1.2, 0.4) elseif kind == "bus" then CFrame.new(-2, 2.6, -11.5) elseif kind == "truck" or kind == "fire" then CFrame.new(-1.6, 2.6, -sp.size.Z / 2 + 3) else CFrame.new(-1.3, 2.4, 1)
 	if extra and extra.driver then
 		seatPos = extra.driver
 	end
@@ -562,8 +564,40 @@ end
 
 local folder: Folder
 -- vehículo propio (concesionario/garaje) o de trabajo: aparece donde se pida
+-- cartel flotante con el tipo de vehículo, el permiso y si es libre, tuyo o de otro
+function Cars.tag(v: any)
+	local old = v.chassis:FindFirstChild("Etiqueta")
+	if old then
+		old:Destroy()
+	end
+	local bb = Instance.new("BillboardGui")
+	bb.Name = "Etiqueta"
+	bb.Size = UDim2.fromOffset(230, 44)
+	bb.StudsOffset = Vector3.new(0, v.spec.size.Y + 5, 0)
+	bb.MaxDistance = 40
+	bb.AlwaysOnTop = false
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromScale(1, 1)
+	l.BackgroundColor3 = Color3.fromRGB(12, 16, 26)
+	l.BackgroundTransparency = 0.3
+	l.TextColor3 = Color3.new(1, 1, 1)
+	l.Font = Enum.Font.GothamBold
+	l.TextScaled = true
+	local who = if v.owner then "👤 De " .. v.owner.DisplayName elseif v.neighbor then "🔒 De un vecino: cogerlo es ROBAR" elseif SIREN[v.kind] then "🚨 Vehículo oficial" else "🔑 Libre para usar"
+	l.Text = Drive.label(v.kind) .. "\n" .. who
+	local c = Instance.new("UICorner")
+	c.Parent = l
+	l.Parent = bb
+	bb.Parent = v.chassis
+end
+-- aviso cuando alguien se sienta a conducir (para detectar robos)
+Cars.onDrive = nil :: ((Player, any) -> ())?
+
 function Cars.spawn(kind: string, cf: CFrame, color: Color3, style: string?, over: any?): any
 	local v = makeVehicle(folder, cf, kind, color, style, over)
+	task.defer(function()
+		Cars.tag(v)
+	end)
 	table.insert(list, v)
 	return v
 end
@@ -579,7 +613,13 @@ function Cars.build(spots: { { kind: string, cf: CFrame } })
 	folder.Name = "Vehiculos"
 	folder.Parent = workspace
 	for i, s in spots do
-		table.insert(list, makeVehicle(folder, s.cf, s.kind, COLORS[(i - 1) % #COLORS + 1], (s :: any).style))
+		local v = makeVehicle(folder, s.cf, s.kind, COLORS[(i - 1) % #COLORS + 1], (s :: any).style)
+		-- la mitad de los coches y motos aparcados son de vecinos: cogerlos es robar
+		if (s.kind == "car" or s.kind == "pickup" or s.kind == "moto" or s.kind == "moped") and i % 2 == 0 then
+			v.neighbor = true
+		end
+		Cars.tag(v)
+		table.insert(list, v)
 	end
 	-- claxon y sirena desde el jugador
 	local ev = Instance.new("RemoteEvent")
@@ -655,6 +695,12 @@ function Cars.update(dt: number)
 			local inp = driver and Cars.inputs[driver]
 			if inp and os.clock() - inp.t < 0.6 then
 				thr, steer = inp.thr, inp.steer
+			end
+			if driver and c.lastDriver ~= driver then
+				c.lastDriver = driver
+				if Cars.onDrive then
+					Cars.onDrive(driver, c)
+				end
 			end
 			-- hace falta el permiso de conducir de su clase (B coche, A moto, C camión, D autobús) y tener puntos
 			if driver and (Drive.ROAD_KINDS[c.kind] or Drive.PERMIT[c.kind]) and not c.school then

@@ -20,7 +20,7 @@ Drive.isNight = function(): boolean
 	return t < 7 or t > 19.5
 end
 
-local ROAD_KINDS = { pickup = true, van = true, tractor = true, car = true, police = true, taxi = true, guardia = true, ambulance = true, swat = true, truck = true, fire = true, bus = true, moto = true }
+local ROAD_KINDS = { moped = true, pickup = true, van = true, tractor = true, car = true, police = true, taxi = true, guardia = true, ambulance = true, swat = true, truck = true, fire = true, bus = true, moto = true }
 Drive.ROAD_KINDS = ROAD_KINDS
 local G = Config.GROUND
 local C = Config.CITY
@@ -91,14 +91,60 @@ function Drive.speedFine(kmh: number, limit: number): (number, number)
 	return f, pts
 end
 -- permiso que hace falta para cada vehículo
-Drive.PERMIT = { pickup = "B", van = "B", car = "B", police = "B", taxi = "B", guardia = "B", ambulance = "B", swat = "B", tractor = "B", moto = "A", truck = "C", fire = "C", bus = "D", plane = "P", heli = "P" }
+Drive.PERMIT = { moped = "AM", pickup = "B", van = "B", car = "B", police = "B", taxi = "B", guardia = "B", ambulance = "B", swat = "B", tractor = "B", moto = "A", truck = "C", fire = "C", bus = "D", plane = "P", heli = "P" }
+-- permisos que tiene el jugador ("AM", "A", "B", "C", "D", "P"); se guardan juntos en un texto, p. ej. "AMBC"
+function Drive.permits(plr: Player): { [string]: boolean }
+	local set = {}
+	local p = plr:GetAttribute("Permisos")
+	if typeof(p) ~= "string" then
+		return set
+	end
+	if string.find(p, "AM", 1, true) then
+		set.AM = true
+		p = string.gsub(p, "AM", "")
+	end
+	for ch in string.gmatch(p, "%u") do
+		set[ch] = true
+	end
+	return set
+end
 function Drive.hasPermit(plr: Player, kind: string): boolean
 	local need = Drive.PERMIT[kind]
 	if not need or plr:GetAttribute("Admin") then
 		return true
 	end
-	local p = plr:GetAttribute("Permisos")
-	return typeof(p) == "string" and string.find(p, need, 1, true) ~= nil
+	local set = Drive.permits(plr)
+	-- el ciclomotor (AM) también se puede llevar con el A o el B, como en la DGT
+	if need == "AM" then
+		return set.AM or set.A or set.B or false
+	end
+	return set[need] == true
+end
+-- nombre oficial de cada vehículo y el permiso que pide
+Drive.TIPO = {
+	car = "🚗 Turismo",
+	taxi = "🚕 Taxi (turismo)",
+	pickup = "🛻 Pickup (turismo)",
+	van = "🚐 Furgoneta adaptada",
+	police = "🚓 Coche patrulla de Policía",
+	guardia = "🚔 Patrulla de la Guardia Civil",
+	ambulance = "🚑 Ambulancia",
+	swat = "🚐 Furgón de operaciones especiales",
+	moto = "🏍️ Motocicleta",
+	moped = "🛵 Ciclomotor (máx. 45 km/h)",
+	truck = "🚚 Camión",
+	fire = "🚒 Camión de bomberos",
+	bus = "🚌 Autobús",
+	tractor = "🚜 Tractor agrícola",
+	plane = "✈️ Avión",
+	heli = "🚁 Helicóptero",
+	boat = "🚤 Lancha",
+	bike = "🚲 Bicicleta",
+	scooter = "🛴 Patinete eléctrico (VMP)",
+}
+function Drive.label(kind: string): string
+	local need = Drive.PERMIT[kind]
+	return (Drive.TIPO[kind] or kind) .. " · " .. (if need then "permiso " .. need else "no necesita permiso")
 end
 
 -- piezas de luz en las esquinas del vehículo
@@ -108,7 +154,7 @@ function Drive.equip(v: any)
 	end
 	local ch: BasePart = v.chassis
 	local sx, sz = v.spec.size.X / 2, v.spec.size.Z / 2
-	local yL = if v.kind == "moto" then 1.6 else 1.4
+	local yL = if (v.kind == "moto" or v.kind == "moped") then 1.6 else 1.4
 	local function lamp(x: number, z: number, w: number, col: Color3): Part
 		local p = B.part(v.model, Vector3.new(w, 0.45, 0.25), ch.CFrame * CFrame.new(x, yL, z), col, Enum.Material.Neon, false)
 		p.Massless = true
@@ -119,7 +165,7 @@ function Drive.equip(v: any)
 		return p
 	end
 	local dl = { front = {}, rear = {}, indL = {}, indR = {}, rev = {}, spots = {} }
-	local xs = if v.kind == "moto" then { 0 } else { -sx + 0.9, sx - 0.9 }
+	local xs = if (v.kind == "moto" or v.kind == "moped") then { 0 } else { -sx + 0.9, sx - 0.9 }
 	for _, x in xs do
 		local f = lamp(x, -sz - 0.35, 1.1, rgb(255, 250, 225))
 		table.insert(dl.front, f)
@@ -134,7 +180,7 @@ function Drive.equip(v: any)
 		table.insert(dl.rear, lamp(x, sz + 0.35, 1.1, rgb(255, 20, 20)))
 	end
 	table.insert(dl.rev, lamp(0, sz + 0.36, 0.7, rgb(255, 255, 255)))
-	local ix = if v.kind == "moto" then 0.8 else sx - 0.1
+	local ix = if (v.kind == "moto" or v.kind == "moped") then 0.8 else sx - 0.1
 	for _, z in { -sz - 0.3, sz + 0.3 } do
 		table.insert(dl.indL, lamp(-ix, z, 0.5, rgb(255, 150, 0)))
 		table.insert(dl.indR, lamp(ix, z, 0.5, rgb(255, 150, 0)))
@@ -257,7 +303,7 @@ function Drive.step(v: any, dt: number, thr: number, steer: number, driver: Play
 		end
 		-- LKA: mantiene el coche en el centro del carril en la ciudad si no tocas el volante ni pones intermitente
 		local inCity = math.abs(pos.X) < SPAN / 2 and math.abs(pos.Z) < SPAN / 2
-		if inCity and v.speed > 18 and math.abs(steer) < 0.05 and v.ind == 0 and v.kind ~= "moto" then
+		if inCity and v.speed > 18 and math.abs(steer) < 0.05 and v.ind == 0 and (v.kind ~= "moto" and v.kind ~= "moped") then
 			local alongZ = math.abs(look.Z) > 0.94
 			local alongX = math.abs(look.X) > 0.94
 			local best, lat = 99, 0
@@ -400,7 +446,7 @@ function Drive.step(v: any, dt: number, thr: number, steer: number, driver: Play
 			end
 		end
 		-- circular en sentido contrario (por el lado izquierdo de la calzada): 500 € y 6 puntos
-		if (v.wrongSide or false) and v.speed > 10 and v.kind ~= "moto" then
+		if (v.wrongSide or false) and v.speed > 10 and (v.kind ~= "moto" and v.kind ~= "moped") then
 			v.wrongT += dt
 			if v.wrongT > 3 and Drive.fine then
 				Drive.fine(driver, 500, 6, "Circular en sentido contrario")

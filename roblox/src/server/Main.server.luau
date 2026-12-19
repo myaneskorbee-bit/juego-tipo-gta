@@ -17,6 +17,7 @@ local Country = require(script.Parent:WaitForChild("Country"))
 local Exam = require(script.Parent:WaitForChild("Exam"))
 local Shop = require(script.Parent:WaitForChild("Shop"))
 local Town = require(script.Parent:WaitForChild("Town"))
+local Police = require(script.Parent:WaitForChild("Police"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local B = require(script.Parent:WaitForChild("Build"))
 
@@ -31,6 +32,8 @@ Exam.build(World)
 Rail.build()
 Cars.build(World.spots.vehicles)
 Jobs.build()
+Police.build(World)
+Police.arrest = Jobs.npcArrest
 Shop.build()
 Jobs.access = Shop.access
 
@@ -111,6 +114,25 @@ Traffic.onRedLight = function(plr)
 	fine(plr, 200, 4, "Saltarse un semáforo en rojo")
 end
 Traffic.trainPositions = Rail.positions
+-- robos de vehículos: el coche de otro jugador, uno aparcado de un vecino o uno oficial sin ser de ese cuerpo
+local OFFICIAL = { police = "Policía", guardia = "Guardia Civil", swat = "SWAT", ambulance = "Médicos", fire = "Bomberos" }
+Cars.onDrive = function(plr: Player, v: any)
+	if v.school or plr:GetAttribute("Admin") then
+		return
+	end
+	local team = plr.Team and plr.Team.Name or ""
+	if v.owner and v.owner ~= plr then
+		Jobs.addStar(plr, 2, "Robo del vehículo de " .. v.owner.DisplayName)
+		Jobs.say(v.owner, "🚨 ¡" .. plr.DisplayName .. " te ha robado el vehículo! La policía ya le persigue")
+		news("Roban un vehículo en Bahía Sol: la policía persigue al ladrón")
+	elseif v.neighbor then
+		Jobs.addStar(plr, 2, "Robo de un vehículo aparcado")
+		news("Roban un vehículo aparcado en Bahía Sol: la policía persigue al ladrón")
+	elseif OFFICIAL[v.kind] and team ~= OFFICIAL[v.kind] and not (v.kind == "police" and Jobs.isCop(plr)) then
+		Jobs.addStar(plr, 3, "Robo de un vehículo oficial")
+		news("Roban un vehículo oficial en Bahía Sol")
+	end
+end
 Traffic.onHitPedestrian = function(plr)
 	Jobs.addStar(plr, 1, "Has atropellado a un peatón")
 end
@@ -244,6 +266,7 @@ RunService.Heartbeat:Connect(function(dt)
 	Places.update(dt, Cars.input)
 	Country.update(dt, drivers)
 	Town.update(dt, drivers)
+	Police.update(dt)
 	Exam.update(dt)
 	Shop.update(dt)
 	-- cambio de tiempo cada 4 minutos

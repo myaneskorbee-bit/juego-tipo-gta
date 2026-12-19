@@ -181,6 +181,20 @@ function Jobs.arrest(cop: Player, plr: Player)
 	task.spawn(toJail, plr)
 end
 
+-- detención por una patrulla automática
+function Jobs.npcArrest(plr: Player)
+	local s = stat(plr, "Estrellas")
+	if not s or s.Value == 0 or plr:GetAttribute("JailUntil") then
+		return
+	end
+	local secs = 20 * s.Value
+	setStars(plr, 0)
+	plr:SetAttribute("JailUntil", workspace:GetServerTimeNow() + secs)
+	news("Una patrulla de la Policía detiene a un sospechoso tras una persecución")
+	say(plr, "🚔 ¡Detenido por la patrulla! Estarás " .. secs .. " s en el calabozo")
+	task.spawn(toJail, plr)
+end
+
 -- ---------------- incendios ----------------
 local fireOn: BasePart? = nil
 local fireT = 0

@@ -63,3 +63,18 @@ El creador del juego (y, en Roblox Studio, quien lo prueba) es administrador aut
 - Límites según la vía: ciudad 50, zona escolar 30, carretera 90, autovías A-1 a A-4 y autopista AP-7 120. Camiones 90 y autobuses 100 en autovía, y 80 en carretera. El cuadro muestra el nombre de la vía.
 - Tráfico automático en autovías y autopista: turismos a 108–118 km/h y camiones a 85 km/h por el carril derecho. Frenan si hay alguien delante.
 - El examen teórico incluye preguntas con la señal dibujada, todas con el mismo tamaño de letra. Antes de empezar, la examinadora da instrucciones. Dura 15 minutos y se puede entregar a partir del minuto 10.
+
+## Edad, ciclomotor, robos y persecuciones
+
+- Roblox no le da al juego la edad del jugador. Por eso, antes del primer examen, cada jugador declara su edad una sola vez, con un aviso de que debe ser la de su cuenta.
+  - Menos de 16 años: ningún permiso.
+  - 16 o 17 años: solo el de ciclomotor (AM).
+  - 18 o más: todos.
+  - El administrador puede cambiarla.
+- Nuevo vehículo: ciclomotor (máximo 45 km/h). Pide permiso AM; también vale con el A o el B. Tiene examen práctico ($100), está a la venta en el concesionario y hay ciclomotores aparcados en el parking.
+- Cada vehículo lleva encima un cartel con su tipo oficial, el permiso que pide y de quién es: libre, de un vecino, de otro jugador u oficial. Al subir, el cuadro muestra "Estás conduciendo: …".
+- Robos:
+  - el coche de otro jugador o uno aparcado de un vecino: 2 estrellas;
+  - un vehículo oficial sin ser de ese cuerpo: 3 estrellas.
+  - Al dueño le llega un aviso.
+- Patrullas automáticas: persiguen al buscado por las calles (girando en los cruces) y fuera de la ciudad van directas a por él. Salen 1, 2 o 3 patrullas según las estrellas. Si te alcanzan y estás parado o a pie, vas al calabozo.
