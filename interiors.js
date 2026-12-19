@@ -67,6 +67,7 @@ export function createInterior(kind, seed) {
     const h = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 8), glow); g.add(m, h); scene.add(g); s.g = g;
   }
   const sec = bank ? addSecurity(scene, solids, W, D / 2 - 3, false) : null;
+  const fl = addFlair(scene, bank ? 'bank' : 'house', W, D, WH, solids, !bank);
   return {
     scene, kind, W, D, door, spots, solids, sec,
     spawn: { x: 0, z: D / 2 - 1.6 },
@@ -74,7 +75,7 @@ export function createInterior(kind, seed) {
       o.x = Math.max(-W / 2 + rad + .1, Math.min(W / 2 - rad - .1, o.x)); o.z = Math.max(-D / 2 + rad + .1, Math.min(D / 2 - rad - .1, o.z));
       for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }
     },
-    tick(t) { for (const s of spots) if (s.g) { s.g.rotation.y = t * 1.5; s.g.position.y = s.y + .25 + Math.sin(t * 3 + s.x) * .05; } },
+    tick(t) { fl(t); for (const s of spots) if (s.g) { s.g.rotation.y = t * 1.5; s.g.position.y = s.y + .25 + Math.sin(t * 3 + s.x) * .05; } },
   };
 }
 function pick(r, a) { return a[Math.floor(r() * a.length)]; }
@@ -500,13 +501,14 @@ export function createVisit(kind) {
   }
   const sec = (kind === 'police' || kind === 'ayto') ? addSecurity(scene, solids, W, D / 2 - 3.4) : kind === 'airport' ? addSecurity(scene, solids, W, 1.5) : null;
   scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  const fl = addFlair(scene, kind, W, D, WH, solids, false);
   const it = {
     scene, kind, W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, acts, npcs, spawn: { x: 0, z: sec && kind !== 'airport' ? D / 2 - 1.3 : D / 2 - 2 }, visit: true, title: cfg.title, sec,
     collide(o, rad) {
       o.x = Math.max(-W / 2 + rad + .3, Math.min(W / 2 - rad - .3, o.x)); o.z = Math.max(-D / 2 + rad + .5, Math.min(D / 2 - rad - .1, o.z));
       for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }
     },
-    tick(t) { for (const [k, m] of extra) { if (k === 'spin') m.rotation.y = t * .4; if (k === 'water') m.material.opacity = .84 + Math.sin(t * 2) * .04; } },
+    tick(t) { fl(t); for (const [k, m] of extra) { if (k === 'spin') m.rotation.y = t * .4; if (k === 'water') m.material.opacity = .84 + Math.sin(t * 2) * .04; } },
   };
   for (const [k, v] of extra) { if (k === 'mons') it.mons = v; if (k === 'bscr') it.bscr = v; if (k === 'bscrT') it.bscrT = v; if (k === 'tvScr') it.tvScr = v; }
   return it;
@@ -527,4 +529,81 @@ export function addSecurity(scene, solids, W, z, belt = true) {
   scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
   const light = new THREE.Mesh(new THREE.BoxGeometry(.3, .12, .3), new THREE.MeshBasicMaterial({ color: '#30d158' })); light.position.set(0, 2.58, z); scene.add(light);
   return { z, light, tray: { x: -2.4, z: z + 2.9 }, guard: { x: 2.0, z: z - .5, a: Math.PI / 2 } };
+}
+
+// toques creativos en todos los interiores: tiras LED en el techo, lámparas colgantes, videowall animado,
+// jardín vertical, hologramas flotantes y, en las casas, un acuario con peces. Nada ocupa el paso.
+const THEME = {
+  house: ['#ff7ad9', '#7ad7ff', 'TU CASA · HOGAR DULCE HOGAR'], bank: ['#ffd23f', '#4fd1c5', 'BANCO DEL SOL · TU DINERO A SALVO'],
+  police: ['#2f6bff', '#ff2d3d', 'POLICÍA LOCAL · 24 H A TU SERVICIO'], fire: ['#ff5a1f', '#ffd23f', 'BOMBEROS · SIEMPRE LISTOS'],
+  ayto: ['#ffcf5a', '#5ad1ff', 'AYUNTAMIENTO · TU CIUDAD, TU VOZ'], toros: ['#ff4d4d', '#ffd23f', 'MUSEO TAURINO · ARTE Y TRADICIÓN'],
+  bus: ['#2fd88a', '#ffd23f', 'ESTACIÓN DE AUTOBUSES · TODAS LAS ISLAS'], gym: ['#ff8a1f', '#38e0ff', 'POLIDEPORTIVO · ¡A TOPE!'],
+  airport: ['#3d8bff', '#9b6bff', 'AEROPUERTO · BUEN VIAJE'], tv: ['#ff2d55', '#2dd4ff', 'TV BAHÍA SOL · EN DIRECTO'],
+  castle: ['#ffb347', '#ff5a1f', 'CASTILLO DEL PICO DEL SOL'], museo: ['#c084fc', '#38e0ff', 'MUSEO DE ARTE · SALA DIGITAL'],
+};
+export function addFlair(scene, kind, W, D, WH, solids, house) {
+  const th = THEME[kind] || THEME.house, c1 = new THREE.Color(th[0]), c2 = new THREE.Color(th[1]), anim = [];
+  const ledM = new THREE.MeshBasicMaterial({ color: c1 }), led2 = new THREE.MeshBasicMaterial({ color: c2 });
+  // tiras LED alrededor del techo
+  const y = WH - .12;
+  for (const [sx, sz, px, pz] of [[W - .4, .08, 0, -D / 2 + .12], [.08, D - .4, -W / 2 + .12, 0], [.08, D - .4, W / 2 - .12, 0]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, .07, sz), ledM); m.position.set(px, y, pz); scene.add(m);
+    const m2 = new THREE.Mesh(new THREE.BoxGeometry(sx, .04, sz), led2); m2.position.set(px, y - .3, pz); scene.add(m2);
+  }
+  anim.push(t => { const k = .55 + .45 * Math.sin(t * 1.6); ledM.color.copy(c1).multiplyScalar(.5 + k * .6); led2.color.copy(c2).multiplyScalar(1.1 - k * .5); });
+  // zócalo de neón a ras de suelo (se ve desde la cámara cenital) y proyección interactiva en el suelo
+  for (const [sx, sz, px, pz] of [[W - .3, .06, 0, -D / 2 + .1], [.06, D - .3, -W / 2 + .1, 0], [.06, D - .3, W / 2 - .1, 0], [W / 2 - 1.2, .06, -W / 4 - .6, D / 2 - .1], [W / 2 - 1.2, .06, W / 4 + .6, D / 2 - .1]]) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(sx, .05, sz), led2); m.position.set(px, .03, pz); scene.add(m);
+  }
+  {
+    const fc = document.createElement('canvas'); fc.width = fc.height = 256; const ft = new THREE.CanvasTexture(fc); ft.colorSpace = THREE.SRGBColorSpace;
+    const R = house ? 1.1 : Math.min(3.2, W / 9), fm = new THREE.MeshBasicMaterial({ map: ft, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending });
+    const fp = new THREE.Mesh(new THREE.CircleGeometry(R, 48), fm); fp.rotation.x = -Math.PI / 2; fp.position.set(house ? 2.6 : -W / 4, .025, house ? .6 : D / 6); scene.add(fp);
+    let lf = -1;
+    anim.push(t => { if (t - lf < .08) return; lf = t; const g = fc.getContext('2d'); g.clearRect(0, 0, 256, 256);
+      for (let k = 0; k < 6; k++) { const rr = ((t * 40 + k * 22) % 128); g.strokeStyle = k % 2 ? th[0] : th[1]; g.globalAlpha = 1 - rr / 128; g.lineWidth = 6; g.beginPath(); g.arc(128, 128, rr, 0, 7); g.stroke(); }
+      g.globalAlpha = 1; for (let k = 0; k < 8; k++) { const a = t * .8 + k * Math.PI / 4; g.fillStyle = k % 2 ? th[0] : th[1]; g.beginPath(); g.arc(128 + Math.cos(a) * 84, 128 + Math.sin(a) * 84, 9, 0, 7); g.fill(); }
+      g.fillStyle = th[0]; g.beginPath(); g.arc(128, 128, 20 + Math.sin(t * 3) * 5, 0, 7); g.fill(); ft.needsUpdate = true; });
+  }
+  // videowall animado en la pared lateral izquierda (alto, por encima de los muebles)
+  const cv = document.createElement('canvas'); cv.width = 512; cv.height = 224; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  const vw = house ? 2.6 : 4.4, vh = vw * 224 / 512, vy = house ? 2.05 : WH - .55 - vh / 2, vx = W / 2 - 1.2 - vw / 2;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(vw, vh), new THREE.MeshBasicMaterial({ map: tex })); if (house) { scr.position.set(-W / 2 + .07, vy, 2.0); scr.rotation.y = Math.PI / 2; } else scr.position.set(vx, vy, -D / 2 + .1); scene.add(scr);
+  const fr = new THREE.Mesh(house ? new THREE.BoxGeometry(.06, vh + .16, vw + .16) : new THREE.BoxGeometry(vw + .16, vh + .16, .06), new THREE.MeshLambertMaterial({ color: '#111' })); fr.position.set(house ? -W / 2 + .03 : vx, vy, house ? 2.0 : -D / 2 + .05); scene.add(fr);
+  let lastT = -1;
+  const draw = t => {
+    const g = cv.getContext('2d'), w = 512, h = 224, gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, '#0a0718'); gr.addColorStop(1, '#1a0b2e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let k = 0; k < 5; k++) { g.strokeStyle = k % 2 ? th[1] : th[0]; g.globalAlpha = .55; g.lineWidth = 3; g.beginPath(); for (let x = 0; x <= w; x += 8) { const yy = 112 + Math.sin(x * .02 + t * (1 + k * .3) + k) * (24 + k * 9); x ? g.lineTo(x, yy) : g.moveTo(x, yy); } g.stroke(); }
+    g.globalAlpha = 1; for (let k = 0; k < 18; k++) { const px = (k * 97 + t * 40 * (1 + k % 3)) % w, py = (k * 53) % h; g.fillStyle = k % 2 ? th[0] : th[1]; g.beginPath(); g.arc(px, py, 2 + k % 3, 0, 7); g.fill(); }
+    g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, h - 46, w, 46); g.fillStyle = '#fff'; g.font = '800 24px Arial,sans-serif'; g.textAlign = 'center'; g.fillText(th[2], w / 2, h - 16, w - 20);
+    const hh = new Date(); g.font = '800 20px Arial,sans-serif'; g.textAlign = 'right'; g.fillText(String(hh.getHours()).padStart(2, '0') + ':' + String(hh.getMinutes()).padStart(2, '0'), w - 14, 30); tex.needsUpdate = true;
+  };
+  anim.push(t => { if (t - lastT > .1) { lastT = t; draw(t); } });
+  // jardín vertical en la pared del fondo (franja alta)
+  const gw = house ? Math.min(W * .5, 6) : Math.min(W * .28, 8), gh = house ? .7 : 1.2, gy = house ? 2.5 : WH - 1.0, gx = house ? 0 : -W / 2 + 1 + gw / 2, leaves = [];
+  { const P2 = []; const back = new THREE.BoxGeometry(gw, gh, .08); back.translate(gx, gy, -D / 2 + .06); P2.push(colorize(back, '#3b2a1c'));
+    for (let i = 0; i < gw * gh * 9; i++) { const s = .14 + ((i * 37) % 10) / 60, g2 = new THREE.IcosahedronGeometry(s, 0); g2.translate(gx - gw / 2 + ((i * 0.618) % 1) * gw, gy - gh / 2 + ((i * 0.381) % 1) * gh, -D / 2 + .14); P2.push(colorize(g2, ['#2f8f3a', '#3fae4a', '#1f6b2a', '#6cc04a', '#ff6fa8'][i % 5])); }
+    const m = new THREE.Mesh(mergeG(P2), new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true })); scene.add(m); leaves.push(m); }
+  // holograma flotante que gira (cerca del techo, sobre la entrada)
+  { const hm = new THREE.MeshBasicMaterial({ color: c2, wireframe: true, transparent: true, opacity: .8 }), ho = new THREE.Mesh(new THREE.IcosahedronGeometry(house ? .35 : .8, 1), hm), z = D / 2 - (house ? 2.2 : 3.5);
+    ho.position.set(W / 2 - (house ? 1.4 : 3), house ? 2.3 : WH - 1.3, z); scene.add(ho);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(house ? .5 : 1.1, .03, 6, 40), new THREE.MeshBasicMaterial({ color: c1 })); ring.position.copy(ho.position); ring.rotation.x = Math.PI / 2; scene.add(ring);
+    anim.push(t => { ho.rotation.y = t * .9; ho.rotation.x = t * .4; ho.position.y = (house ? 2.3 : WH - 1.3) + Math.sin(t * 1.4) * .12; ring.rotation.z = -t * .6; ring.position.y = ho.position.y; }); }
+  // acuario en las casas (pared izquierda, delante del tabique)
+  if (house) {
+    const ax = -W / 2 + .5, az = 1.6, P3 = [];
+    const st = new THREE.BoxGeometry(.8, .6, 2.6); st.translate(ax, .3, az); P3.push(colorize(st, '#2a2320'));
+    const cap = new THREE.BoxGeometry(.84, .12, 2.64); cap.translate(ax, 1.56, az); P3.push(colorize(cap, '#1b1b1e'));
+    const sand = new THREE.BoxGeometry(.76, .08, 2.56); sand.translate(ax, .64, az); P3.push(colorize(sand, '#e8d39a'));
+    for (let i = 0; i < 6; i++) { const w2 = new THREE.ConeGeometry(.05, .4 + (i % 3) * .15, 5); w2.translate(ax + ((i % 2) - .5) * .3, .85 + (i % 3) * .07, az - 1.1 + i * .42); P3.push(colorize(w2, i % 2 ? '#2fae5a' : '#5ad18a')); }
+    scene.add(new THREE.Mesh(mergeG(P3), new THREE.MeshLambertMaterial({ vertexColors: true })));
+    const wat = new THREE.Mesh(new THREE.BoxGeometry(.76, .86, 2.56), new THREE.MeshLambertMaterial({ color: '#4fc3f7', transparent: true, opacity: .35, depthWrite: false })); wat.position.set(ax, 1.08, az); scene.add(wat);
+    const al = new THREE.PointLight(0x7ad7ff, 3, 4, 1.5); al.position.set(ax + .2, 1.4, az); scene.add(al);
+    const fish = [];
+    for (let i = 0; i < 6; i++) { const f = new THREE.Mesh(new THREE.ConeGeometry(.05, .16, 6), new THREE.MeshLambertMaterial({ color: ['#ff8a1f', '#ffd23f', '#ff4d6d', '#38e0ff'][i % 4], emissive: '#331100' })); f.rotation.z = Math.PI / 2; scene.add(f); fish.push(f); }
+    anim.push(t => fish.forEach((f, i) => { const u = t * (.4 + i * .07) + i * 1.7, zz = az + Math.sin(u) * 1.05; f.position.set(ax + Math.sin(u * 1.7) * .2, .85 + (i % 3) * .2 + Math.sin(u * 2) * .05, zz); f.rotation.y = Math.cos(u) > 0 ? Math.PI / 2 : -Math.PI / 2; }));
+    solids.push({ x0: ax - .6, x1: ax + .6, z0: az - 1.5, z1: az + 1.5 });
+  }
+  draw(0);
+  return t => { for (const f of anim) f(t); };
 }
