@@ -23,3 +23,26 @@ Versión de Bahía Sol hecha para Roblox. Todo el mundo (isla, ciudad, tren, coc
 
 ## Para programadores
 El código está en `src/` y se puede sincronizar con [Rojo](https://rojo.space): `rojo build default.project.json -o BahiaSol.rbxlx` o `rojo serve`.
+
+## Novedades (lote grande)
+
+- **Conducción real**: luces de posición, cruce y carretera (L), intermitentes (Q/E), warning (Z), cinturón (B), claxon (G), sirena (F), crucero (C).
+- **ADAS en todos los coches**: ISA, AEB, LKA, ACC, BSM, sensores de aparcamiento, detector de fatiga, eCall, ESS, ABS y ESP.
+- **Normas DGT**: radar con el cuadro de sanciones, semáforo en rojo, cinturón, móvil, distancia de seguridad, sentido contrario, luces de noche e intermitente. Carné por puntos: 8 de novel y hasta 15.
+- **Jefatura Provincial de Tráfico**: cita previa, examen teórico de 30 preguntas, práctico con profesor y examinador, permisos B, A, C y D, cursos de recuperación de puntos, seguridad y sala de control.
+- **Sitios**: hotel, escuela, hospital, cuartel de la Guardia Civil y del SWAT con helipuerto, concesionario y taller, puerto con lanchas y crucero, portales con telefonillo, cámara y piso por dentro, iglesias con campanas y misa.
+- **El campo** por la AP-7 de peaje: granjas, animales, tractores, obra con grúa y aerogeneradores.
+- **Islas** unidas por las autovías A-1 a A-4, mini circuito, polideportivo y plaza de toros.
+- **Profesiones**: gratis, con dinero del juego o con Robux, con 10 minutos de prueba gratis.
+- **12 personajes** para elegir, o vuelve a tu propio avatar.
+- **Teléfono**: 112, mensajes, fotos, radio y TV en directo.
+- **Tiempo**: lluvia y tormentas.
+- **Pantalla de carga** con historia y tutorial.
+
+### Cobrar con Robux
+
+1. En el Creator Dashboard, entra en tu juego > Monetización.
+2. Crea un **pase** para cada profesión de Robux (Guardia Civil, SWAT, Piloto de helicóptero).
+3. Pega el número de cada pase en `pass` dentro de `src/shared/Config.luau`, en la parte de JOBS. Precios sugeridos: 149, 249 y 199 Robux.
+4. Para vender dinero del juego, crea **productos para desarrolladores** y pega sus números en `ROBUX_MONEY`.
+5. Para que se guarde la partida, activa en Studio: Configuración del juego > Seguridad > "Permitir acceso de Studio a los servicios de API".

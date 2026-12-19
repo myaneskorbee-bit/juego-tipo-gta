@@ -201,7 +201,7 @@ local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, c
 	return car
 end
 
-type TrainT = { line: any, track: number, dir: number, s: number, v: number, state: string, t: number, cars: { CarT }, last: number, door: number, said: boolean }
+type TrainT = { line: any, track: number, dir: number, s: number, v: number, state: string, t: number, cars: { CarT }, last: number, door: number, said: boolean, snd: Sound? }
 local trains = {} :: { TrainT }
 
 local function stopTarget(tr: TrainT, i: number): number
@@ -337,15 +337,42 @@ function Rail.build()
 		for j = 1, NCAR do
 			table.insert(tr.cars, makeCar(m, line.color, j == 1, j == NCAR))
 		end
+		if Config.SOUNDS.train ~= "" then
+			local snd = Instance.new("Sound")
+			snd.SoundId = Config.SOUNDS.train
+			snd.Looped = true
+			snd.RollOffMaxDistance = 200
+			snd.Parent = tr.cars[1].root
+			tr.snd = snd
+		end
 		tr.s = stopTarget(tr, pl[3])
 		placeTrain(tr)
 		table.insert(trains, tr)
 	end
 end
 
+function Rail.positions(): { Vector3 }
+	local out = {}
+	for _, tr in trains do
+		for _, c in tr.cars do
+			table.insert(out, c.root.CFrame.Position)
+		end
+	end
+	return out
+end
+
 function Rail.update(dt: number)
 	for _, tr in trains do
 		step(tr, dt)
+		local snd = tr.snd
+		if snd then
+			if tr.v > 1 and not snd.IsPlaying then
+				snd:Play()
+			elseif tr.v <= 1 and snd.IsPlaying then
+				snd:Stop()
+			end
+			snd.PlaybackSpeed = 0.6 + tr.v / 100
+		end
 	end
 end
 

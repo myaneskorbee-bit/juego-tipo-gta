@@ -7,6 +7,9 @@ local rgb = B.rgb
 local World = {}
 World.lamps = {} :: { Light }
 World.carSpots = {} :: { CFrame }
+-- sitios especiales que usan otros módulos
+World.doors = {} :: { any }
+World.spots = { vehicles = {} :: { { kind: string, cf: CFrame } }, jobs = {} :: { { job: string, cf: CFrame } }, jail = CFrame.new(), jailExit = CFrame.new(), vault = CFrame.new(), crossing = Vector3.zero, roadTop = 0, reserved = {} :: { any } }
 
 local G = Config.GROUND
 local C = Config.CITY
@@ -71,8 +74,59 @@ local function building(parent: Instance, x: number, z: number, y: number, w: nu
 	B.part(m, Vector3.new(9, 0.5, 3), CFrame.new(x, y + 7.6, z + d / 2 + 1.5), rgb(200, 16, 46), Enum.Material.Fabric)
 	-- azotea
 	B.part(m, Vector3.new(w * 0.3, 3, d * 0.3), CFrame.new(x + w * 0.2, y + h + 1.5, z - d * 0.2), rgb(150, 154, 160), Enum.Material.Metal)
+	-- telefonillo junto a la puerta y cámara de seguridad sobre ella (con su luz roja)
+	local tf = B.part(m, Vector3.new(1.2, 2, 0.3), CFrame.new(x + 4.2, y + 4, z + d / 2 + 0.3), rgb(170, 172, 176), Enum.Material.Metal)
+	tf.Name = "Telefonillo"
+	for k = 0, 3 do
+		B.part(m, Vector3.new(0.3, 0.25, 0.1), CFrame.new(x + 4.2, y + 3.4 + k * 0.35, z + d / 2 + 0.48), rgb(40, 40, 40), Enum.Material.SmoothPlastic)
+	end
+	B.part(m, Vector3.new(0.8, 0.6, 1.4), CFrame.new(x - 4, y + 8.6, z + d / 2 + 0.9), rgb(235, 235, 235), Enum.Material.SmoothPlastic)
+	B.part(m, Vector3.new(0.2, 0.2, 0.1), CFrame.new(x - 4, y + 8.6, z + d / 2 + 1.65), rgb(255, 0, 0), Enum.Material.Neon)
+	table.insert(World.doors, { cf = CFrame.new(x, y + 3, z + d / 2 + 4), tf = tf, model = m })
 	return m
 end
+
+-- edificio al que se puede entrar: paredes con puerta delante (lado +z), tejado y luz
+local function hall(parent: Instance, cx: number, cz: number, y: number, w: number, d: number, h: number, col: Color3, title: string, tcol: Color3, doorW: number): Model
+	local m = Instance.new("Model")
+	m.Name = title
+	m.Parent = parent
+	local t = 1.2
+	B.part(m, Vector3.new(w, h, t), CFrame.new(cx, y + h / 2, cz - d / 2), col, Enum.Material.Concrete)
+	B.part(m, Vector3.new(t, h, d), CFrame.new(cx - w / 2, y + h / 2, cz), col, Enum.Material.Concrete)
+	B.part(m, Vector3.new(t, h, d), CFrame.new(cx + w / 2, y + h / 2, cz), col, Enum.Material.Concrete)
+	local side = (w - doorW) / 2
+	B.part(m, Vector3.new(side, h, t), CFrame.new(cx - w / 2 + side / 2, y + h / 2, cz + d / 2), col, Enum.Material.Concrete)
+	B.part(m, Vector3.new(side, h, t), CFrame.new(cx + w / 2 - side / 2, y + h / 2, cz + d / 2), col, Enum.Material.Concrete)
+	B.part(m, Vector3.new(doorW, h - 12, t), CFrame.new(cx, y + 12 + (h - 12) / 2, cz + d / 2), col, Enum.Material.Concrete)
+	local roof = B.part(m, Vector3.new(w + 2, 1, d + 2), CFrame.new(cx, y + h + 0.5, cz), rgb(90, 94, 100), Enum.Material.Metal)
+	B.part(m, Vector3.new(w - 2, 0.2, d - 2), CFrame.new(cx, y + 0.1, cz), rgb(225, 222, 214), Enum.Material.Marble)
+	for _, lx in { -w / 4, w / 4 } do
+		local l = Instance.new("PointLight")
+		l.Range = 45
+		l.Brightness = 1.5
+		local holder = B.part(m, Vector3.new(4, 0.4, 4), CFrame.new(cx + lx, y + h - 0.4, cz), rgb(255, 250, 230), Enum.Material.Neon)
+		l.Parent = holder
+	end
+	local sg = B.part(m, Vector3.new(math.min(w - 6, 40), 5, 0.4), CFrame.new(cx, y + h - 3.5, cz + d / 2 + 0.9), tcol, Enum.Material.SmoothPlastic)
+	B.sign(sg, Enum.NormalId.Back, title, tcol, rgb(255, 255, 255))
+	local _ = roof
+	return m
+end
+
+-- quiosco para cambiar de trabajo
+local function kiosk(parent: Instance, x: number, z: number, y: number, job: string, col: Color3)
+	B.part(parent, Vector3.new(4, 5, 2), CFrame.new(x, y + 2.5, z), col, Enum.Material.SmoothPlastic)
+	local top = B.part(parent, Vector3.new(4.4, 2, 2.2), CFrame.new(x, y + 6, z), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+	B.sign(top, Enum.NormalId.Back, job, rgb(255, 255, 255), col)
+	B.sign(top, Enum.NormalId.Front, job, rgb(255, 255, 255), col)
+	table.insert(World.spots.jobs, { job = job, cf = CFrame.new(x, y + 2.5, z) })
+end
+
+World.building = building
+World.tree = tree
+World.hall = hall
+World.kiosk = kiosk
 
 function World.build()
 	local folder = Instance.new("Folder")
@@ -81,7 +135,7 @@ function World.build()
 
 	-- terreno: mar, playa y hierba
 	local T = workspace.Terrain
-	T:FillBlock(CFrame.new(0, -8, 0), Vector3.new(3200, 20, 3200), Enum.Material.Water)
+	T:FillBlock(CFrame.new(0, -4, 0), Vector3.new(6600, 12, 6600), Enum.Material.Water)
 	T:FillCylinder(CFrame.new(0, -3, 0), 12, Config.ISLAND_R, Enum.Material.Sand)
 	T:FillCylinder(CFrame.new(0, -2, 0), 12, Config.ISLAND_R - 60, Enum.Material.Grass)
 
@@ -89,21 +143,43 @@ function World.build()
 	B.part(folder, Vector3.new(SPAN + 40, 1, SPAN + 40), CFrame.new(0, G, 0), rgb(150, 150, 146), Enum.Material.Pavement)
 	local top = G + 0.5
 
-	-- calles con línea central discontinua
+	-- calles de 6 carriles (3 por sentido): doble línea amarilla en el centro, líneas discontinuas entre carriles,
+	-- línea de detención y paso de cebra antes de cada cruce
+	World.spots.roadTop = top + 0.2
+	local L = Config.LANE
+	local H = C.ROAD / 2
+	local WHITE, YEL = rgb(255, 255, 255), rgb(255, 204, 0)
+	local function mark(size: Vector3, x: number, z: number, col: Color3)
+		B.part(folder, size, CFrame.new(x, top + 0.22, z), col, Enum.Material.SmoothPlastic)
+	end
 	for i = 0, C.NB do
 		local p = roadCenter(i)
 		B.part(folder, Vector3.new(C.ROAD, 0.2, SPAN), CFrame.new(p, top + 0.1, 0), rgb(52, 54, 58), Enum.Material.Asphalt)
 		B.part(folder, Vector3.new(SPAN, 0.2, C.ROAD), CFrame.new(0, top + 0.1, p), rgb(52, 54, 58), Enum.Material.Asphalt)
 		for j = 0, C.NB - 1 do
 			local b = blockCenter(j)
-			for k = -4, 4 do
-				local o = b + k * 11
-				B.part(folder, Vector3.new(0.5, 0.05, 6), CFrame.new(p, top + 0.22, o), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
-				B.part(folder, Vector3.new(6, 0.05, 0.5), CFrame.new(o, top + 0.22, p), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+			local len = C.BLOCK - 14
+			for _, o in { -0.5, 0.5 } do
+				mark(Vector3.new(0.35, 0.05, len), p + o, b, YEL)
+				mark(Vector3.new(len, 0.05, 0.35), b, p + o, YEL)
 			end
-			-- sitios para aparcar coches (carril derecho, mirando hacia -Z)
-			if (i + j) % 2 == 0 then
-				table.insert(World.carSpots, CFrame.new(p + C.ROAD / 4, top + 3, b + 20))
+			for _, o in { -2 * L, -L, L, 2 * L } do
+				for k = -3, 3 do
+					mark(Vector3.new(0.3, 0.05, 5), p + o, b + k * 12, WHITE)
+					mark(Vector3.new(5, 0.05, 0.3), b + k * 12, p + o, WHITE)
+				end
+			end
+			-- línea de detención (solo en el lado de los carriles que llegan al cruce) y paso de cebra
+			for _, e in { -1, 1 } do
+				local ez = b + e * (C.BLOCK / 2 - 1)
+				-- calle norte-sur: los que van hacia +z llegan al cruce de abajo (e=1) por el carril de la izquierda (x<p)
+				local sideNS = if e > 0 then -1 else 1
+				mark(Vector3.new(H - 0.6, 0.05, 0.8), p + sideNS * (H / 2 + 0.3), ez - e * 6, WHITE)
+				mark(Vector3.new(0.8, 0.05, H - 0.6), ez - e * 6, p - sideNS * (H / 2 + 0.3), WHITE)
+				for k = -5, 5 do
+					mark(Vector3.new(1.8, 0.05, 4), p + k * 3.2, ez - e * 2.5, WHITE)
+					mark(Vector3.new(4, 0.05, 1.8), ez - e * 2.5, p + k * 3.2, WHITE)
+				end
 			end
 		end
 	end
@@ -155,6 +231,63 @@ function World.build()
 				tv.Name = "TV Bahía Sol"
 				local sg = B.part(folder, Vector3.new(40, 10, 0.4), CFrame.new(bx, y + 60, bz + 30.5), rgb(200, 16, 46), Enum.Material.SmoothPlastic)
 				B.sign(sg, Enum.NormalId.Back, "TV BAHÍA SOL", rgb(200, 16, 46), rgb(255, 255, 255))
+				-- pantalla gigante con la tele en directo
+				local scr = B.part(folder, Vector3.new(44, 24, 0.6), CFrame.new(bx, y + 36, bz + 30.6), rgb(10, 10, 12), Enum.Material.SmoothPlastic)
+				local g = B.sign(scr, Enum.NormalId.Back, "TV BAHÍA SOL · EN DIRECTO", rgb(10, 14, 30), rgb(255, 255, 255))
+				local tl = g:FindFirstChildOfClass("TextLabel")
+				if tl then
+					table.insert(B.screens, tl)
+				end
+			elseif i == 0 and j == 0 then
+				-- comisaría con calabozo
+				hall(folder, bx, bz, y, 70, 50, 22, rgb(222, 230, 240), "POLICÍA LOCAL", rgb(31, 59, 153), 10)
+				B.part(folder, Vector3.new(20, 4, 3), CFrame.new(bx + 10, y + 2, bz + 6), rgb(60, 70, 90), Enum.Material.Wood)
+				-- calabozo en la esquina del fondo: rejas por delante y por el lado
+				local cx, cz = bx - 25, bz - 16
+				for k = -7, 7, 1.4 do
+					B.part(folder, Vector3.new(0.4, 22, 0.4), CFrame.new(cx + k, y + 11, cz + 8), rgb(70, 72, 78), Enum.Material.Metal)
+					B.part(folder, Vector3.new(0.4, 22, 0.4), CFrame.new(cx + 8, y + 11, cz + k), rgb(70, 72, 78), Enum.Material.Metal)
+				end
+				B.part(folder, Vector3.new(6, 1.2, 3), CFrame.new(cx - 3, y + 0.6, cz - 5), rgb(120, 110, 100), Enum.Material.Wood)
+				World.spots.jail = CFrame.new(cx, y + 3, cz)
+				World.spots.jailExit = CFrame.new(bx, y + 3, bz + 34)
+				kiosk(folder, bx + 30, bz + 40, y, "POLICÍA", rgb(31, 59, 153))
+				table.insert(World.spots.vehicles, { kind = "police", cf = CFrame.new(bx - 22, y + 2.2, bz + 38) * CFrame.Angles(0, math.pi / 2, 0) })
+				table.insert(World.spots.vehicles, { kind = "police", cf = CFrame.new(bx + 2, y + 2.2, bz + 38) * CFrame.Angles(0, math.pi / 2, 0) })
+			elseif i == 1 and j == 0 then
+				-- parque de bomberos con garaje
+				hall(folder, bx, bz, y, 70, 50, 24, rgb(240, 226, 214), "BOMBEROS", rgb(200, 20, 30), 30)
+				kiosk(folder, bx + 30, bz + 40, y, "BOMBERO", rgb(200, 20, 30))
+				table.insert(World.spots.vehicles, { kind = "fire", cf = CFrame.new(bx - 8, y + 2.6, bz + 4) })
+				table.insert(World.spots.vehicles, { kind = "fire", cf = CFrame.new(bx + 8, y + 2.6, bz + 4) })
+			elseif i == 2 and j == 0 then
+				-- Banco del Sol: columnas, mostrador y cámara acorazada
+				hall(folder, bx, bz, y, 60, 44, 26, rgb(244, 236, 214), "BANCO DEL SOL", rgb(20, 110, 70), 10)
+				for k = -2, 2 do
+					local col = B.part(folder, Vector3.new(24, 2.4, 2.4), CFrame.new(bx + k * 11, y + 12, bz + 26) * CFrame.Angles(0, 0, math.pi / 2), rgb(250, 246, 236), Enum.Material.Marble)
+					col.Shape = Enum.PartType.Cylinder
+				end
+				B.part(folder, Vector3.new(36, 4, 3), CFrame.new(bx, y + 2, bz + 2), rgb(120, 90, 50), Enum.Material.Wood)
+				local vd = B.part(folder, Vector3.new(1, 12, 12), CFrame.new(bx, y + 6.5, bz - 21) * CFrame.Angles(0, math.pi / 2, 0), rgb(150, 155, 162), Enum.Material.DiamondPlate)
+				vd.Shape = Enum.PartType.Cylinder
+				World.spots.vault = CFrame.new(bx, y + 3, bz - 17)
+				kiosk(folder, bx + 26, bz + 40, y, "BANQUERO", rgb(20, 110, 70))
+			elseif (i == 3 and j == 2) or (i == 1 and j == 4) or (i == 3 and j == 4) or (i == 0 and j == 2) or (i == 1 and j == 2) then
+				-- solares reservados: hotel, escuela, hospital, cuartel y concesionario (los construye Places)
+				table.insert(World.spots.reserved, { i = i, j = j, x = bx, z = bz, y = y })
+			elseif i == C.NB - 1 and j == C.NB - 1 then
+				-- aparcamiento: coches, camiones y autobús
+				B.part(folder, Vector3.new(C.BLOCK - 4, 0.2, C.BLOCK - 4), CFrame.new(bx, y + 0.1, bz), rgb(60, 62, 66), Enum.Material.Asphalt)
+				for k = 0, 7 do
+					local x = bx - 42 + k * 12
+					B.part(folder, Vector3.new(0.4, 0.05, 16), CFrame.new(x - 6, y + 0.22, bz - 34), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+					table.insert(World.spots.vehicles, { kind = "car", cf = CFrame.new(x, y + 2.2, bz - 34) })
+				end
+				for k = 0, 2 do
+					table.insert(World.spots.vehicles, { kind = "truck", cf = CFrame.new(bx - 36 + k * 14, y + 2.6, bz + 10) })
+				end
+				table.insert(World.spots.vehicles, { kind = "bus", cf = CFrame.new(bx + 28, y + 2.6, bz + 10) })
+				kiosk(folder, bx + 40, bz + 40, y, "CONDUCTOR", rgb(230, 170, 0))
 			else
 				-- cuatro solares por manzana: más altos cerca del centro
 				local dc = math.max(math.abs(i - mid), math.abs(j - mid))
@@ -182,9 +315,54 @@ function World.build()
 	-- árboles entre la ciudad y el tren
 	for k = 1, 60 do
 		local a = math.random() * math.pi * 2
-		local r = 470 + math.random() * 150
-		tree(folder, math.cos(a) * r, math.sin(a) * r, G - 0.5)
+		local r = 530 + math.random() * 120
+		local tx, tz = math.cos(a) * r, math.sin(a) * r
+		if math.abs(tx) > 200 or math.abs(math.abs(tz) - 520) > 120 then
+			tree(folder, tx, tz, G - 0.5)
+		end
 	end
+	-- carretera al aeropuerto (cruza la vía por un paso a nivel)
+	local rz = roadCenter(3)
+	local x0, x1 = SPAN / 2 + 20, 780
+	local function road(xa: number, xb: number)
+		B.part(folder, Vector3.new(xb - xa, 1.2, 30), CFrame.new((xa + xb) / 2, G - 0.1, rz), rgb(52, 54, 58), Enum.Material.Asphalt)
+		for x = xa + 6, xb - 6, 14 do
+			B.part(folder, Vector3.new(6, 0.05, 0.4), CFrame.new(x, G + 0.52, rz), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+		end
+	end
+	local rin = Config.RAIL_R - Config.TRACK_OFF - 8
+	local rout = Config.RAIL_R + Config.TRACK_OFF + 8
+	local xin = math.sqrt(rin * rin - rz * rz)
+	local xout = math.sqrt(rout * rout - rz * rz)
+	road(x0, xin)
+	road(xout, x1)
+	World.spots.crossing = Vector3.new((xin + xout) / 2, G, rz)
+	-- señales de paso a nivel
+	for _, x in { xin - 4, xout + 4 } do
+		B.part(folder, Vector3.new(0.5, 9, 0.5), CFrame.new(x, G + 4.5, rz - 17), rgb(220, 220, 220), Enum.Material.Metal)
+		local cross = B.part(folder, Vector3.new(0.3, 1, 7), CFrame.new(x, G + 9, rz - 17) * CFrame.Angles(math.rad(45), 0, 0), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+		local cross2 = B.part(folder, Vector3.new(0.3, 1, 7), CFrame.new(x, G + 9, rz - 17) * CFrame.Angles(math.rad(-45), 0, 0), rgb(200, 20, 30), Enum.Material.SmoothPlastic)
+		local _a, _b = cross, cross2
+	end
+	-- aeropuerto: pista con marcas, terminal y plataforma
+	local ax = 800
+	B.part(folder, Vector3.new(36, 1.2, 360), CFrame.new(ax, G - 0.1, 0), rgb(46, 48, 52), Enum.Material.Asphalt)
+	for z = -160, 160, 24 do
+		B.part(folder, Vector3.new(1, 0.05, 10), CFrame.new(ax, G + 0.52, z), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+	end
+	for _, zz in { -172, 172 } do
+		for k = -5, 5 do
+			B.part(folder, Vector3.new(1.6, 0.05, 8), CFrame.new(ax + k * 3, G + 0.52, zz - math.sign(zz) * 6), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+		end
+	end
+	B.part(folder, Vector3.new(40, 1.2, 140), CFrame.new(ax - 38, G - 0.1, 20), rgb(80, 82, 86), Enum.Material.Concrete)
+	local term = hall(folder, 752, -90, G + 0.5, 30, 60, 18, rgb(236, 242, 248), "AEROPUERTO", rgb(29, 78, 216), 10)
+	term:PivotTo(term:GetPivot() * CFrame.Angles(0, math.pi / 2, 0))
+	table.insert(World.spots.vehicles, { kind = "plane", cf = CFrame.new(ax, G + 3.5, 120) })
+	table.insert(World.spots.vehicles, { kind = "plane", cf = CFrame.new(ax - 40, G + 3.5, 60) })
+	kiosk(folder, 770, 30, G + 0.5, "PILOTO", rgb(29, 78, 216))
+	kiosk(folder, 770, 44, G + 0.5, "AZAFATO", rgb(230, 90, 160))
+
 end
 
 return World

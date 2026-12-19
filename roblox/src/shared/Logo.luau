@@ -53,7 +53,7 @@ local function text(parent: Instance, t: string, x: number, y: number, w: number
 end
 
 -- Dibuja el logo dentro de "parent" (SurfaceGui, ScreenGui o Frame). Devuelve el marco del logo.
-function Logo.draw(parent: Instance, stroke: number?): Frame
+function Logo.draw(parent: Instance, stroke: number?, seaText: string?): Frame
 	local st = stroke or 2
 	local root = Instance.new("Frame")
 	root.Name = "LogoBahiaSol"
@@ -123,6 +123,9 @@ function Logo.draw(parent: Instance, stroke: number?): Frame
 	tg.Rotation = 90
 	tg.Color = ColorSequence.new(Color3.fromRGB(255, 214, 40), Color3.fromRGB(255, 140, 20))
 	tg.Parent = sol
+	-- texto pequeño en la parte azul del mar
+	local sea2 = text(root, seaText or "ISLAS · PLAYA · CIUDAD", 0.27, 0.9, 0.46, 0.065, Color3.fromRGB(230, 248, 255), Enum.Font.GothamBold, 11, 0, 0)
+	sea2.TextTransparency = 0.05
 	return root
 end
 

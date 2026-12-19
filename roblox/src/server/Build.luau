@@ -27,6 +27,7 @@ function B.weld(a: BasePart, b: BasePart)
 end
 
 -- cartel con texto (o con el logo si LOGO_ID está puesto)
+B.screens = {} :: { TextLabel }
 function B.sign(p: BasePart, face: Enum.NormalId, text: string, bg: Color3, fg: Color3, useLogo: boolean?)
 	local g = Instance.new("SurfaceGui")
 	g.Face = face

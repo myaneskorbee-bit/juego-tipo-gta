@@ -3,18 +3,36 @@
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      }
     },
     "ServerScriptService": {
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "StarterPlayerScripts": {
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
       }
     },
     "Lighting": {
-      "$properties": { "ClockTime": 13, "Brightness": 2, "GlobalShadows": true }
+      "$properties": {
+        "ClockTime": 13,
+        "Brightness": 2,
+        "GlobalShadows": true
+      }
+    },
+    "ReplicatedFirst": {
+      "Loading": {
+        "$path": "src/first/Loading.client.luau"
+      }
+    },
+    "Teams": {
+      "$className": "Teams"
     }
   }
 }

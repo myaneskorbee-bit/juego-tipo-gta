@@ -1,110 +1,171 @@
 --!strict
--- Bahía Sol · pantalla del jugador: dinero, hora, velocímetro, megafonía del tren y ayuda
+-- Bahía Sol · pantalla del jugador:
+-- logo, dinero, hora y tiempo, estrellas, trabajo, permiso y puntos, avisos, megafonía del tren,
+-- cuadro de mandos del coche (luces, intermitentes, ADAS, límite de velocidad, cinturón),
+-- teléfono (112, mensajes, cámara de fotos, radio y tele), menú (viajar, trabajos, coches, personajes, ajustes),
+-- examen teórico de la Jefatura de Tráfico, cámara libre (1ª persona, 3ª persona, lejana) y lluvia.
 local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Lighting = game:GetService("Lighting")
 local RunService = game:GetService("RunService")
 local UIS = game:GetService("UserInputService")
+local SoundService = game:GetService("SoundService")
 
 local plr = Players.LocalPlayer
+local Shared = RS:WaitForChild("Shared")
+local Config = require(Shared:WaitForChild("Config"))
 local RED = Color3.fromRGB(200, 16, 46)
+local DARK = Color3.fromRGB(27, 16, 48)
+local WHITE = Color3.new(1, 1, 1)
 
 local gui = Instance.new("ScreenGui")
 gui.Name = "BahiaSolHUD"
 gui.ResetOnSpawn = false
 gui.IgnoreGuiInset = false
+gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = plr:WaitForChild("PlayerGui")
 
+local function corner(p: Instance, r: number?)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r or 10)
+	c.Parent = p
+end
 local function label(parent: Instance, text: string, pos: UDim2, size: UDim2, bg: Color3?, fg: Color3?): TextLabel
 	local t = Instance.new("TextLabel")
 	t.Position = pos
 	t.Size = size
-	t.BackgroundColor3 = bg or Color3.fromRGB(27, 16, 48)
+	t.BackgroundColor3 = bg or DARK
 	t.BackgroundTransparency = if bg then 0 else 0.2
-	t.TextColor3 = fg or Color3.new(1, 1, 1)
+	t.TextColor3 = fg or WHITE
 	t.Font = Enum.Font.GothamBold
 	t.TextScaled = true
 	t.Text = text
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, 10)
-	c.Parent = t
+	corner(t)
 	local p = Instance.new("UIPadding")
-	p.PaddingLeft = UDim.new(0, 8)
-	p.PaddingRight = UDim.new(0, 8)
-	p.PaddingTop = UDim.new(0, 3)
-	p.PaddingBottom = UDim.new(0, 3)
+	p.PaddingLeft = UDim.new(0, 6)
+	p.PaddingRight = UDim.new(0, 6)
+	p.PaddingTop = UDim.new(0, 2)
+	p.PaddingBottom = UDim.new(0, 2)
 	p.Parent = t
 	t.Parent = parent
 	return t
 end
+local function button(parent: Instance, text: string, pos: UDim2, size: UDim2, bg: Color3?, cb: () -> ()): TextButton
+	local b = Instance.new("TextButton")
+	b.Position = pos
+	b.Size = size
+	b.BackgroundColor3 = bg or DARK
+	b.TextColor3 = WHITE
+	b.Font = Enum.Font.GothamBold
+	b.TextScaled = true
+	b.Text = text
+	b.AutoButtonColor = true
+	corner(b, 8)
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft = UDim.new(0, 4)
+	p.PaddingRight = UDim.new(0, 4)
+	p.PaddingTop = UDim.new(0, 3)
+	p.PaddingBottom = UDim.new(0, 3)
+	p.Parent = b
+	b.Parent = parent
+	b.Activated:Connect(cb)
+	return b
+end
+local function sfx(id: string, vol: number?)
+	if id == "" then
+		return
+	end
+	local s = Instance.new("Sound")
+	s.SoundId = id
+	s.Volume = vol or 0.6
+	s.Parent = SoundService
+	s:Play()
+	s.Ended:Connect(function()
+		s:Destroy()
+	end)
+end
 
+-- ---------------- logo (más pequeño) y datos de arriba ----------------
 do
-	local Logo = require(RS:WaitForChild("Shared"):WaitForChild("Logo"))
+	local Logo = require(Shared:WaitForChild("Logo"))
 	local holder = Instance.new("Frame")
 	holder.BackgroundTransparency = 1
-	holder.Position = UDim2.new(0, 8, 0, 4)
-	holder.Size = UDim2.new(0, 124, 0, 100)
+	holder.Position = UDim2.new(0, 6, 0, 4)
+	holder.Size = UDim2.new(0, 92, 0, 74)
 	holder.Parent = gui
-	Logo.draw(holder, 2)
+	Logo.draw(holder, 1, "ISLAS · PLAYA · CIUDAD")
 end
-local money = label(gui, "$100", UDim2.new(1, -142, 0, 8), UDim2.new(0, 130, 0, 38), nil, Color3.fromRGB(120, 255, 160))
-local clock = label(gui, "12:00", UDim2.new(1, -112, 0, 52), UDim2.new(0, 100, 0, 28))
-local speed = label(gui, "0 km/h", UDim2.new(0.5, -70, 1, -70), UDim2.new(0, 140, 0, 44))
-speed.Visible = false
-local ann = label(gui, "", UDim2.new(0.5, -300, 0, 60), UDim2.new(0, 600, 0, 64))
-ann.Visible = false
-ann.TextWrapped = true
-local help = label(gui, "", UDim2.new(0.5, -260, 0.5, -150), UDim2.new(0, 520, 0, 300))
-help.TextScaled = false
-help.TextSize = 17
-help.TextWrapped = true
-help.TextXAlignment = Enum.TextXAlignment.Left
-help.TextYAlignment = Enum.TextYAlignment.Top
-help.Text = "BAHÍA SOL · CÓMO SE JUEGA\n\n• Muévete con W A S D y salta con Espacio.\n• Coches: acércate y pulsa E para conducir. W acelera, S frena y marcha atrás, A/D giran. Espacio para bajarte.\n• Tren de cercanías: 2 vías y 6 estaciones. Espera en el andén detrás de la línea amarilla, entra cuando se abran las puertas y siéntate. Ganas $10 en cada estación.\n• Los andenes están al lado de la vía, sin tocar el tren. Se sube al andén por el escalón de atrás.\n• De noche se encienden solas las farolas.\n\nPulsa H para cerrar esta ayuda."
-help.Visible = true
-local hb = Instance.new("TextButton")
-hb.Position = UDim2.new(0, 140, 0, 10)
-hb.Size = UDim2.new(0, 40, 0, 34)
-hb.BackgroundColor3 = Color3.fromRGB(27, 16, 48)
-hb.TextColor3 = Color3.new(1, 1, 1)
-hb.Font = Enum.Font.GothamBlack
-hb.TextScaled = true
-hb.Text = "?"
-hb.Parent = gui
-local hc = Instance.new("UICorner")
-hc.Parent = hb
-hb.Activated:Connect(function()
-	help.Visible = not help.Visible
-end)
-UIS.InputBegan:Connect(function(i, gp)
-	if not gp and i.KeyCode == Enum.KeyCode.H then
-		help.Visible = not help.Visible
+local money = label(gui, "$100", UDim2.new(1, -142, 0, 6), UDim2.new(0, 132, 0, 34), nil, Color3.fromRGB(120, 255, 160))
+local clock = label(gui, "12:00", UDim2.new(1, -142, 0, 44), UDim2.new(0, 132, 0, 26))
+local stars = label(gui, "", UDim2.new(1, -142, 0, 74), UDim2.new(0, 132, 0, 26), nil, Color3.fromRGB(255, 214, 40))
+local job = label(gui, "🙂 Ciudadanos", UDim2.new(1, -182, 0, 104), UDim2.new(0, 172, 0, 24))
+local permit = label(gui, "🪪 Sin permiso", UDim2.new(1, -182, 0, 132), UDim2.new(0, 172, 0, 24))
+local jail = label(gui, "", UDim2.new(0.5, -160, 0, 120), UDim2.new(0, 320, 0, 40), RED)
+jail.Visible = false
+local mission = label(gui, "", UDim2.new(0.5, -220, 0, 6), UDim2.new(0, 440, 0, 30))
+mission.Visible = false
+local arrow = label(gui, "⬆", UDim2.new(0.5, -22, 0, 40), UDim2.new(0, 44, 0, 44), Color3.fromRGB(255, 200, 0), Color3.fromRGB(20, 20, 20))
+arrow.Visible = false
+
+-- avisos (Notify) apilados
+local toasts = Instance.new("Frame")
+toasts.BackgroundTransparency = 1
+toasts.Position = UDim2.new(0.5, -240, 1, -250)
+toasts.Size = UDim2.new(0, 480, 0, 150)
+toasts.Parent = gui
+local tl = Instance.new("UIListLayout")
+tl.VerticalAlignment = Enum.VerticalAlignment.Bottom
+tl.Padding = UDim.new(0, 4)
+tl.Parent = toasts
+local function toast(text: string)
+	local t = label(toasts, text, UDim2.new(), UDim2.new(1, 0, 0, 34))
+	t.TextWrapped = true
+	sfx(Config.SOUNDS.beep, 0.25)
+	task.delay(6, function()
+		t:Destroy()
+	end)
+	local n = #toasts:GetChildren() - 1
+	if n > 4 then
+		for _, c in toasts:GetChildren() do
+			if c:IsA("TextLabel") then
+				c:Destroy()
+				break
+			end
+		end
 	end
-end)
-task.delay(12, function()
-	help.Visible = false
+end
+(RS:WaitForChild("Notify") :: RemoteEvent).OnClientEvent:Connect(function(text: string)
+	toast(text)
 end)
 
--- dinero
+-- dinero, estrellas, trabajo y permiso
 task.spawn(function()
 	local ls = plr:WaitForChild("leaderstats")
 	local m = ls:WaitForChild("Dinero") :: IntValue
+	local st = ls:WaitForChild("Estrellas") :: IntValue
 	local function upd()
 		money.Text = "$" .. m.Value
+		stars.Text = if st.Value > 0 then string.rep("★", st.Value) .. " BUSCADO" else ""
+		stars.Visible = st.Value > 0
 	end
 	m.Changed:Connect(upd)
+	st.Changed:Connect(upd)
 	upd()
 end)
 
--- megafonía del tren en español y en inglés
+-- ---------------- megafonía del tren ----------------
+local ann = label(gui, "", UDim2.new(0.5, -300, 0, 84), UDim2.new(0, 600, 0, 60))
+ann.Visible = false
+ann.TextWrapped = true
 local annT = 0
-local ev = RS:WaitForChild("Announce") :: RemoteEvent
-ev.OnClientEvent:Connect(function(kind: string, st: string, line: string, track: number, pos: Vector3)
+local annEv = RS:WaitForChild("Announce") :: RemoteEvent
+annEv.OnClientEvent:Connect(function(kind: string, st: string, line: string, track: number, pos: Vector3)
 	local ch = plr.Character
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
 	if not hrp or (hrp.Position - pos).Magnitude > 260 then
 		return
 	end
+	sfx(Config.SOUNDS.chime, 0.7)
 	if kind == "arrive" then
 		ann.Text = "📢 " .. line .. " · Vía " .. track .. " · Estación " .. st .. ". Bienvenidos.  🇬🇧 Station " .. st .. ". Welcome."
 	else
@@ -114,23 +175,834 @@ ev.OnClientEvent:Connect(function(kind: string, st: string, line: string, track:
 	annT = 7
 end)
 
+-- ---------------- cuadro de mandos del vehículo ----------------
+local veh = RS:WaitForChild("VehAction") :: RemoteEvent
+local dash = Instance.new("Frame")
+dash.BackgroundColor3 = Color3.fromRGB(12, 14, 20)
+dash.BackgroundTransparency = 0.15
+dash.Position = UDim2.new(0.5, -230, 1, -158)
+dash.Size = UDim2.new(0, 460, 0, 96)
+dash.Visible = false
+dash.Parent = gui
+corner(dash, 14)
+local spd = label(dash, "0", UDim2.new(0.5, -55, 0, 6), UDim2.new(0, 110, 0, 46), Color3.fromRGB(12, 14, 20))
+local kmh = label(dash, "km/h", UDim2.new(0.5, -30, 0, 50), UDim2.new(0, 60, 0, 16), Color3.fromRGB(12, 14, 20), Color3.fromRGB(180, 180, 190))
+local _ = kmh
+local limitL = label(dash, "50", UDim2.new(0, 8, 0, 8), UDim2.new(0, 48, 0, 48), WHITE, Color3.fromRGB(20, 20, 20))
+corner(limitL, 24)
+do
+	local s = Instance.new("UIStroke")
+	s.Color = RED
+	s.Thickness = 5
+	s.Parent = limitL
+end
+local roadL = label(dash, "Ciudad", UDim2.new(0, 4, 0, 62), UDim2.new(0, 80, 0, 18), Color3.fromRGB(12, 14, 20), Color3.fromRGB(180, 200, 255))
+local indL = label(dash, "◀", UDim2.new(0.5, -110, 0, 10), UDim2.new(0, 40, 0, 36), Color3.fromRGB(12, 14, 20), Color3.fromRGB(60, 60, 60))
+local indR = label(dash, "▶", UDim2.new(0.5, 70, 0, 10), UDim2.new(0, 40, 0, 36), Color3.fromRGB(12, 14, 20), Color3.fromRGB(60, 60, 60))
+local lightL = label(dash, "💡 Apagadas", UDim2.new(1, -128, 0, 6), UDim2.new(0, 122, 0, 20), Color3.fromRGB(12, 14, 20))
+local beltL = label(dash, "🪢 Cinturón (B)", UDim2.new(1, -128, 0, 28), UDim2.new(0, 122, 0, 20), Color3.fromRGB(12, 14, 20), RED)
+local cruiseL = label(dash, "", UDim2.new(1, -128, 0, 50), UDim2.new(0, 122, 0, 20), Color3.fromRGB(12, 14, 20), Color3.fromRGB(120, 220, 255))
+local adasL = label(dash, "", UDim2.new(0, 90, 1, -22), UDim2.new(1, -100, 0, 18), Color3.fromRGB(12, 14, 20), Color3.fromRGB(110, 230, 140))
+local warnL = label(gui, "", UDim2.new(0.5, -150, 1, -200), UDim2.new(0, 300, 0, 36), Color3.fromRGB(255, 170, 0), Color3.fromRGB(20, 20, 20))
+warnL.Visible = false
+local bsmL = label(gui, "◤ Ángulo muerto", UDim2.new(0, 10, 0.5, -20), UDim2.new(0, 160, 0, 34), Color3.fromRGB(255, 120, 0))
+local bsmR = label(gui, "Ángulo muerto ◥", UDim2.new(1, -170, 0.5, -20), UDim2.new(0, 160, 0, 34), Color3.fromRGB(255, 120, 0))
+bsmL.Visible, bsmR.Visible = false, false
+-- botones táctiles del coche (móvil y ratón)
+local vbtn = Instance.new("Frame")
+vbtn.BackgroundTransparency = 1
+vbtn.Position = UDim2.new(1, -236, 0.5, 30)
+vbtn.Size = UDim2.new(0, 226, 0, 160)
+vbtn.Visible = false
+vbtn.Parent = gui
+local vgrid = Instance.new("UIGridLayout")
+vgrid.CellSize = UDim2.new(0, 52, 0, 46)
+vgrid.CellPadding = UDim2.new(0, 4, 0, 4)
+vgrid.Parent = vbtn
+local heliOn = false
+for _, d in { { "◀", "indL" }, { "⚠", "hazard" }, { "▶", "indR" }, { "💡", "light" }, { "🪢", "belt" }, { "📯", "horn" }, { "🚨", "siren" }, { "⏩", "cruise" }, { "⬆", "up" }, { "⬇", "down" } } do
+	local b = button(vbtn, d[1], UDim2.new(), UDim2.new(), DARK, function()
+		if d[2] == "up" then
+			veh:FireServer("alt", 1)
+			task.delay(0.6, function()
+				veh:FireServer("alt", 0)
+			end)
+		elseif d[2] == "down" then
+			veh:FireServer("alt", -1)
+			task.delay(0.6, function()
+				veh:FireServer("alt", 0)
+			end)
+		else
+			veh:FireServer(d[2])
+		end
+	end)
+	b.BackgroundTransparency = 0.25
+end
+
+-- ---------------- cámara libre ----------------
+local camModes = { "3ª persona", "1ª persona", "Lejana" }
+local camI = 1
+local function applyCam()
+	if camI == 2 then
+		plr.CameraMode = Enum.CameraMode.LockFirstPerson
+	else
+		plr.CameraMode = Enum.CameraMode.Classic
+		plr.CameraMinZoomDistance = if camI == 3 then 40 else 0.5
+		plr.CameraMaxZoomDistance = 160
+	end
+	toast("🎥 Cámara: " .. camModes[camI] .. " (gírala con el botón derecho del ratón o arrastrando; zoom con la rueda)")
+end
+plr.CameraMaxZoomDistance = 160
+
+-- ---------------- teléfono ----------------
+local phoneEv = RS:WaitForChild("Phone") :: RemoteEvent
+local phone = Instance.new("Frame")
+phone.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
+phone.Position = UDim2.new(1, -300, 1, -470)
+phone.Size = UDim2.new(0, 260, 0, 420)
+phone.Visible = false
+phone.Parent = gui
+corner(phone, 22)
+local screen = Instance.new("Frame")
+screen.BackgroundColor3 = Color3.fromRGB(240, 244, 250)
+screen.Position = UDim2.new(0, 10, 0, 34)
+screen.Size = UDim2.new(1, -20, 1, -90)
+screen.ClipsDescendants = true
+screen.Parent = phone
+corner(screen, 12)
+local pTitle = label(phone, "📱 Bahía Phone", UDim2.new(0, 10, 0, 4), UDim2.new(1, -20, 0, 26), Color3.fromRGB(18, 18, 24))
+local tabs = Instance.new("Frame")
+tabs.BackgroundTransparency = 1
+tabs.Position = UDim2.new(0, 10, 1, -52)
+tabs.Size = UDim2.new(1, -20, 0, 44)
+tabs.Parent = phone
+local tg = Instance.new("UIGridLayout")
+tg.CellSize = UDim2.new(0.2, -4, 1, 0)
+tg.CellPadding = UDim2.new(0, 4, 0, 0)
+tg.Parent = tabs
+local function clearScreen()
+	for _, c in screen:GetChildren() do
+		if not c:IsA("UICorner") then
+			c:Destroy()
+		end
+	end
+end
+local function list(parent: Instance): ScrollingFrame
+	local sf = Instance.new("ScrollingFrame")
+	sf.BackgroundTransparency = 1
+	sf.Size = UDim2.new(1, 0, 1, 0)
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.CanvasSize = UDim2.new()
+	sf.ScrollBarThickness = 6
+	sf.Parent = parent
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 4)
+	l.Parent = sf
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft, p.PaddingRight, p.PaddingTop = UDim.new(0, 6), UDim.new(0, 6), UDim.new(0, 6)
+	p.Parent = sf
+	return sf
+end
+local inbox = {} :: { string }
+local photos = {} :: { ViewportFrame }
+local msgTo = ""
+local radioOn = false
+local radioSound: Sound? = nil
+local function where(): string
+	local ch = plr.Character
+	if not ch then
+		return "Bahía Sol"
+	end
+	local p = ch:GetPivot().Position
+	if math.abs(p.X) < 380 and math.abs(p.Z) < 380 then
+		return "Centro de Bahía Sol"
+	end
+	local best, bn = 1e9, "Bahía Sol"
+	for _, I in Config.ISLANDS do
+		local a = math.rad(I.angle)
+		local c = Vector3.new(math.cos(a) * I.dist, 0, math.sin(a) * I.dist)
+		local d = (Vector3.new(p.X, 0, p.Z) - c).Magnitude
+		if d < best then
+			best, bn = d, I.name
+		end
+	end
+	if (Vector3.new(p.X, 0, p.Z) - Config.CAMPO.center).Magnitude < Config.CAMPO.r then
+		return "El Campo"
+	end
+	return if best < 500 then bn else "Costa de Bahía Sol"
+end
+local function hhmm(): string
+	local t = Lighting.ClockTime
+	return string.format("%02d:%02d", math.floor(t), math.floor((t % 1) * 60))
+end
+local showApp: (string) -> ()
+local function takePhoto()
+	local cam = workspace.CurrentCamera
+	local vf = Instance.new("ViewportFrame")
+	vf.BackgroundColor3 = Color3.fromRGB(150, 200, 240)
+	vf.Size = UDim2.new(1, 0, 0, 150)
+	vf.Ambient = Color3.fromRGB(200, 200, 200)
+	vf.LightColor = Color3.new(1, 1, 1)
+	local vc = Instance.new("Camera")
+	vc.CFrame = cam.CFrame
+	vc.FieldOfView = cam.FieldOfView
+	vc.Parent = vf
+	vf.CurrentCamera = vc
+	local n = 0
+	local origin = cam.CFrame.Position
+	for _, d in workspace:GetDescendants() do
+		if n > 600 then
+			break
+		end
+		if d:IsA("BasePart") and d.Transparency < 1 and (d.Position - origin).Magnitude < 160 and (d.Position - origin):Dot(cam.CFrame.LookVector) > 0 then
+			local ok, c = pcall(function()
+				return d:Clone()
+			end)
+			if ok and c then
+				for _, k in c:GetChildren() do
+					if not k:IsA("SpecialMesh") then
+						k:Destroy()
+					end
+				end
+				c.Anchored = true
+				c.CFrame = d.CFrame
+				c.Parent = vf
+				n += 1
+			end
+		end
+	end
+	local cap = Instance.new("TextLabel")
+	cap.BackgroundTransparency = 0.4
+	cap.BackgroundColor3 = Color3.new(0, 0, 0)
+	cap.TextColor3 = WHITE
+	cap.Font = Enum.Font.GothamBold
+	cap.TextScaled = true
+	cap.Size = UDim2.new(1, 0, 0, 18)
+	cap.Position = UDim2.new(0, 0, 1, -18)
+	cap.Text = "📍 " .. where() .. " · " .. hhmm()
+	cap.Parent = vf
+	table.insert(photos, 1, vf)
+	if #photos > 6 then
+		table.remove(photos):Destroy()
+	end
+	sfx("rbxasset://sounds/clickfast.wav", 1)
+	toast("📸 ¡Foto hecha! 📍 " .. where())
+	showApp("cam")
+end
+showApp = function(app: string)
+	clearScreen()
+	if app == "112" then
+		pTitle.Text = "🆘 Emergencias 112"
+		local sf = list(screen)
+		for _, k in { { "👮 Policía", "policia" }, { "🚒 Bomberos", "bomberos" }, { "🚑 Ambulancia", "ambulancia" } } do
+			button(sf, k[1], UDim2.new(), UDim2.new(1, 0, 0, 56), RED, function()
+				phoneEv:FireServer("112", k[2])
+			end)
+		end
+	elseif app == "msg" then
+		pTitle.Text = "💬 Mensajes"
+		local sf = list(screen)
+		local to = label(sf, if msgTo == "" then "Elige a quién escribir:" else "Para: " .. msgTo, UDim2.new(), UDim2.new(1, 0, 0, 24), Color3.fromRGB(220, 226, 236), Color3.fromRGB(20, 20, 30))
+		local _ = to
+		for _, p in Players:GetPlayers() do
+			if p ~= plr then
+				button(sf, p.DisplayName, UDim2.new(), UDim2.new(1, 0, 0, 28), Color3.fromRGB(31, 95, 191), function()
+					msgTo = p.Name
+					showApp("msg")
+				end)
+			end
+		end
+		local box = Instance.new("TextBox")
+		box.Size = UDim2.new(1, 0, 0, 40)
+		box.PlaceholderText = "Escribe tu mensaje…"
+		box.Text = ""
+		box.ClearTextOnFocus = false
+		box.TextWrapped = true
+		box.Font = Enum.Font.Gotham
+		box.TextSize = 15
+		box.Parent = sf
+		button(sf, "Enviar ✉️", UDim2.new(), UDim2.new(1, 0, 0, 30), Color3.fromRGB(42, 157, 85), function()
+			if msgTo ~= "" and box.Text ~= "" then
+				phoneEv:FireServer("msg", msgTo, box.Text)
+				box.Text = ""
+			end
+		end)
+		for _, m in inbox do
+			local l = label(sf, m, UDim2.new(), UDim2.new(1, 0, 0, 40), Color3.fromRGB(255, 255, 255), Color3.fromRGB(20, 20, 30))
+			l.TextWrapped = true
+		end
+	elseif app == "cam" then
+		pTitle.Text = "📷 Cámara"
+		local sf = list(screen)
+		button(sf, "📸 Hacer foto", UDim2.new(), UDim2.new(1, 0, 0, 40), RED, takePhoto)
+		for _, vf in photos do
+			vf.Parent = sf
+		end
+	elseif app == "radio" then
+		pTitle.Text = "📻 Radio Bahía Sol"
+		local sf = list(screen)
+		button(sf, if radioOn then "⏹ Apagar la radio" else "▶ Encender la radio", UDim2.new(), UDim2.new(1, 0, 0, 40), Color3.fromRGB(230, 93, 4), function()
+			radioOn = not radioOn
+			if radioOn and Config.SOUNDS.music ~= "" then
+				local s = Instance.new("Sound")
+				s.SoundId = Config.SOUNDS.music
+				s.Looped = true
+				s.Volume = 0.4
+				s.Parent = SoundService
+				s:Play()
+				radioSound = s
+			elseif radioSound then
+				radioSound:Destroy()
+				radioSound = nil
+			end
+			showApp("radio")
+		end)
+		local n = label(sf, "🎙️ " .. ((RS:FindFirstChild("News") :: StringValue?) and (RS :: any).News.Value or ""), UDim2.new(), UDim2.new(1, 0, 0, 120), Color3.fromRGB(30, 30, 40))
+		n.TextWrapped = true
+	elseif app == "tv" then
+		pTitle.Text = "📺 TV Bahía Sol en directo"
+		local sf = list(screen)
+		local n = label(sf, "🔴 EN DIRECTO · " .. hhmm() .. "\n" .. ((RS:FindFirstChild("News") :: StringValue?) and (RS :: any).News.Value or ""), UDim2.new(), UDim2.new(1, 0, 0, 180), Color3.fromRGB(10, 14, 30))
+		n.TextWrapped = true
+	end
+end
+for _, t in { { "🆘", "112" }, { "💬", "msg" }, { "📷", "cam" }, { "📻", "radio" }, { "📺", "tv" } } do
+	button(tabs, t[1], UDim2.new(), UDim2.new(), Color3.fromRGB(40, 40, 52), function()
+		showApp(t[2])
+	end)
+end
+local function togglePhone()
+	phone.Visible = not phone.Visible
+	phoneEv:FireServer("open", phone.Visible)
+	if phone.Visible then
+		showApp("112")
+	end
+end
+phoneEv.OnClientEvent:Connect(function(kind: string, who: string, text: string)
+	if kind == "msg" then
+		table.insert(inbox, 1, "📩 " .. who .. ": " .. text)
+		toast("📩 Mensaje de " .. who .. ": " .. text)
+	else
+		table.insert(inbox, 1, "✉️ Tú a " .. who .. ": " .. text)
+	end
+	if #inbox > 12 then
+		table.remove(inbox)
+	end
+end)
+local news = RS:WaitForChild("News") :: StringValue
+news.Changed:Connect(function()
+	if radioOn then
+		toast("📻 " .. news.Value)
+	end
+end)
+
+-- ---------------- menú ----------------
+local shopEv = RS:WaitForChild("Shop") :: RemoteEvent
+local travelEv = RS:WaitForChild("Travel") :: RemoteEvent
+local state: any = { cars = {}, jobs = {}, char = 0 }
+local menu = Instance.new("Frame")
+menu.BackgroundColor3 = Color3.fromRGB(20, 16, 34)
+menu.BackgroundTransparency = 0.05
+menu.Position = UDim2.new(0.5, -320, 0.5, -230)
+menu.Size = UDim2.new(0, 640, 0, 460)
+menu.Visible = false
+menu.Parent = gui
+corner(menu, 16)
+local mTitle = label(menu, "☰ Menú de Bahía Sol", UDim2.new(0, 10, 0, 8), UDim2.new(1, -60, 0, 32), Color3.fromRGB(20, 16, 34))
+button(menu, "✕", UDim2.new(1, -44, 0, 8), UDim2.new(0, 34, 0, 32), RED, function()
+	menu.Visible = false
+end)
+local mTabs = Instance.new("Frame")
+mTabs.BackgroundTransparency = 1
+mTabs.Position = UDim2.new(0, 10, 0, 46)
+mTabs.Size = UDim2.new(1, -20, 0, 36)
+mTabs.Parent = menu
+local mtl = Instance.new("UIGridLayout")
+mtl.CellSize = UDim2.new(1 / 6, -4, 1, 0)
+mtl.CellPadding = UDim2.new(0, 4, 0, 0)
+mtl.Parent = mTabs
+local body = Instance.new("Frame")
+body.BackgroundTransparency = 1
+body.Position = UDim2.new(0, 10, 0, 88)
+body.Size = UDim2.new(1, -20, 1, -98)
+body.Parent = menu
+local paint = 1
+local showTab: (string) -> ()
+local function grid(cell: UDim2): ScrollingFrame
+	for _, c in body:GetChildren() do
+		c:Destroy()
+	end
+	local sf = Instance.new("ScrollingFrame")
+	sf.BackgroundTransparency = 1
+	sf.Size = UDim2.new(1, 0, 1, 0)
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.CanvasSize = UDim2.new()
+	sf.ScrollBarThickness = 6
+	sf.Parent = body
+	local g = Instance.new("UIGridLayout")
+	g.CellSize = cell
+	g.CellPadding = UDim2.new(0, 6, 0, 6)
+	g.SortOrder = Enum.SortOrder.LayoutOrder
+	g.Parent = sf
+	return sf
+end
+showTab = function(tab: string)
+	if tab == "viajar" then
+		mTitle.Text = "🗺️ Viajar (viaje rápido)"
+		local sf = grid(UDim2.new(0.25, -6, 0, 44))
+		local tlv = RS:FindFirstChild("TravelList") :: StringValue?
+		if tlv then
+			for _, n in string.split(tlv.Value, "|") do
+				button(sf, n, UDim2.new(), UDim2.new(), Color3.fromRGB(31, 95, 191), function()
+					travelEv:FireServer(n)
+					menu.Visible = false
+				end)
+			end
+		end
+	elseif tab == "trabajos" then
+		mTitle.Text = "💼 Trabajos y profesiones"
+		local sf = grid(UDim2.new(0.5, -6, 0, 52))
+		for _, j in state.jobs do
+			local txt = j.icon .. " " .. j.key .. "  ·  $" .. j.pay .. "/min\n"
+			local col = Color3.fromRGB(42, 157, 85)
+			if j.owned then
+				txt ..= if plr.Team and plr.Team.Name and j.key == "CIUDADANO" then "Dejar el trabajo" else "▶ Trabajar"
+			elseif j.tier == "money" then
+				txt ..= "Comprar por $" .. j.price
+				col = Color3.fromRGB(230, 140, 0)
+			else
+				txt ..= (if j.trialLeft == -1 then "🎁 Prueba gratis 10 min · " elseif j.trialLeft > 0 then "⏱️ Prueba: " .. math.ceil(j.trialLeft / 60) .. " min · " else "") .. "💎 " .. j.robux .. " Robux"
+				col = Color3.fromRGB(120, 60, 200)
+			end
+			local b = button(sf, txt, UDim2.new(), UDim2.new(), col, function()
+				if j.owned or (j.tier == "robux" and j.trialLeft ~= 0) then
+					shopEv:FireServer("job", j.key)
+				else
+					shopEv:FireServer("buyJob", j.key)
+				end
+				task.delay(0.5, function()
+					shopEv:FireServer("refresh")
+				end)
+			end)
+			b.TextWrapped = true
+		end
+		for i, p in Config.ROBUX_MONEY do
+			button(sf, "💎 " .. p.robux .. " Robux → $" .. p.money, UDim2.new(), UDim2.new(), Color3.fromRGB(0, 140, 200), function()
+				shopEv:FireServer("buyMoney", i)
+			end)
+		end
+	elseif tab == "coches" then
+		mTitle.Text = "🚗 Concesionario y mi garaje · diseña tu coche"
+		local sf = grid(UDim2.new(1 / 3, -6, 0, 52))
+		for i, p in Config.PAINTS do
+			local b = button(sf, (if i == paint then "✔ " else "") .. p[1], UDim2.new(), UDim2.new(), Color3.fromRGB(p[2], p[3], p[4]), function()
+				paint = i
+				showTab("coches")
+			end)
+			b.TextStrokeTransparency = 0.3
+		end
+		for _, c in Config.CAR_MODELS do
+			local have = state.cars[c.key] == true
+			button(sf, c.name .. " · " .. c.max .. " km/h\n" .. (if have then "▶ Sacar mi coche" else "Comprar $" .. c.price), UDim2.new(), UDim2.new(), if have then Color3.fromRGB(42, 157, 85) else Color3.fromRGB(230, 140, 0), function()
+				if have then
+					shopEv:FireServer("spawnCar", c.key, paint)
+					menu.Visible = false
+				else
+					shopEv:FireServer("buyCar", c.key)
+				end
+			end)
+		end
+	elseif tab == "personajes" then
+		mTitle.Text = "🎭 Elige tu personaje"
+		local sf = grid(UDim2.new(0.25, -6, 0, 60))
+		button(sf, (if state.char == 0 then "✔ " else "") .. "🙂 Mi propio avatar", UDim2.new(), UDim2.new(), Color3.fromRGB(42, 157, 85), function()
+			shopEv:FireServer("char", 0)
+		end)
+		for i, c in Config.CHARACTERS do
+			local b = button(sf, (if state.char == i then "✔ " else "") .. c.name, UDim2.new(), UDim2.new(), Color3.fromRGB(c.shirt[1], c.shirt[2], c.shirt[3]), function()
+				shopEv:FireServer("char", i)
+			end)
+			b.TextStrokeTransparency = 0.2
+			b.TextWrapped = true
+		end
+	elseif tab == "ajustes" then
+		mTitle.Text = "⚙️ Ajustes"
+		local sf = grid(UDim2.new(1 / 3, -6, 0, 48))
+		button(sf, "🔊 Sonido: " .. (if SoundService.AmbientReverb then "sí" else "sí"), UDim2.new(), UDim2.new(), DARK, function()
+			local v = if SoundService.Volume ~= nil then SoundService.Volume else 1
+			SoundService.Volume = if v > 0.1 then 0 else 1
+			toast(if SoundService.Volume == 0 then "🔇 Sonido apagado" else "🔊 Sonido encendido")
+		end)
+		for i, m in camModes do
+			button(sf, "🎥 " .. m, UDim2.new(), UDim2.new(), DARK, function()
+				camI = i
+				applyCam()
+			end)
+		end
+		for _, a in { { "ISA", "Limitador de velocidad (ISA)" }, { "LKA", "Mantener carril (LKA)" }, { "ACC", "Crucero adaptativo (ACC)" }, { "PARK", "Sensores de aparcamiento" } } do
+			button(sf, "🚗 " .. a[2] .. " on/off", UDim2.new(), UDim2.new(), Color3.fromRGB(31, 95, 191), function()
+				veh:FireServer("adas", a[1])
+			end)
+		end
+	elseif tab == "ayuda" then
+		mTitle.Text = "❓ Cómo se juega"
+		for _, c in body:GetChildren() do
+			c:Destroy()
+		end
+		local t = label(body, "", UDim2.new(), UDim2.new(1, 0, 1, 0), Color3.fromRGB(30, 26, 50))
+		t.TextScaled = false
+		t.TextSize = 15
+		t.TextWrapped = true
+		t.TextXAlignment = Enum.TextXAlignment.Left
+		t.TextYAlignment = Enum.TextYAlignment.Top
+		t.Text = "• Andar: W A S D · saltar: Espacio · cámara: botón derecho + ratón, rueda para el zoom, V cambia 1ª/3ª persona.\n"
+			.. "• Vehículos: E para subir. W acelera, S frena, A/D giran, Espacio para bajar.\n"
+			.. "• Luces L (posición → cruce → carretera) · intermitentes Q / E · warning Z · cinturón B · claxon G · sirena F · crucero C · helicóptero R sube / T baja.\n"
+			.. "• Para conducir necesitas el permiso (B coche, A moto, C camión, D autobús): pide cita en la Jefatura de Tráfico, aprueba el teórico (30 preguntas) y el práctico.\n"
+			.. "• Normas: respeta los límites (señal redonda), semáforos, cinturón, distancia de seguridad, nada de móvil conduciendo. Las multas quitan dinero y puntos.\n"
+			.. "• P abre el teléfono (112, mensajes, fotos, radio y tele) · M abre este menú · H ayuda."
+	end
+end
+for _, t in { { "🗺️ Viajar", "viajar" }, { "💼 Trabajos", "trabajos" }, { "🚗 Coches", "coches" }, { "🎭 Personajes", "personajes" }, { "⚙️ Ajustes", "ajustes" }, { "❓ Ayuda", "ayuda" } } do
+	button(mTabs, t[1], UDim2.new(), UDim2.new(), Color3.fromRGB(50, 40, 80), function()
+		shopEv:FireServer("refresh")
+		showTab(t[2])
+	end)
+end
+local function openMenu(tab: string)
+	menu.Visible = true
+	shopEv:FireServer("refresh")
+	showTab(tab)
+end
+shopEv.OnClientEvent:Connect(function(kind: string, a: any)
+	if kind == "state" then
+		state = a
+		if menu.Visible then
+			local t = mTitle.Text
+			if string.find(t, "Trabajos") then
+				showTab("trabajos")
+			elseif string.find(t, "Concesionario") then
+				showTab("coches")
+			elseif string.find(t, "personaje") then
+				showTab("personajes")
+			end
+		end
+	elseif kind == "open" then
+		openMenu(if a == "coches" then "coches" else "viajar")
+	end
+end)
+
+-- barra de abajo: teléfono, menú, cámara y ayuda
+local bar = Instance.new("Frame")
+bar.BackgroundTransparency = 1
+bar.Position = UDim2.new(0, 8, 1, -54)
+bar.Size = UDim2.new(0, 230, 0, 46)
+bar.Parent = gui
+local bl = Instance.new("UIListLayout")
+bl.FillDirection = Enum.FillDirection.Horizontal
+bl.Padding = UDim.new(0, 6)
+bl.Parent = bar
+button(bar, "📱", UDim2.new(), UDim2.new(0, 50, 1, 0), DARK, togglePhone)
+button(bar, "☰", UDim2.new(), UDim2.new(0, 50, 1, 0), DARK, function()
+	if menu.Visible then
+		menu.Visible = false
+	else
+		openMenu("viajar")
+	end
+end)
+button(bar, "🎥", UDim2.new(), UDim2.new(0, 50, 1, 0), DARK, function()
+	camI = camI % #camModes + 1
+	applyCam()
+end)
+button(bar, "?", UDim2.new(), UDim2.new(0, 50, 1, 0), DARK, function()
+	openMenu("ayuda")
+end)
+
+-- ---------------- examen teórico ----------------
+local examEv = RS:WaitForChild("Exam") :: RemoteEvent
+local exam = Instance.new("Frame")
+exam.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
+exam.Position = UDim2.new(0.5, -330, 0.5, -220)
+exam.Size = UDim2.new(0, 660, 0, 440)
+exam.Visible = false
+exam.Parent = gui
+corner(exam, 14)
+local exHead = label(exam, "", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 44), Color3.fromRGB(16, 60, 130))
+local exQ = label(exam, "", UDim2.new(0, 16, 0, 56), UDim2.new(1, -32, 0, 110), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
+exQ.TextWrapped = true
+local exBtns = {} :: { TextButton }
+local qs = {} :: { any }
+local answers = {} :: { number }
+local qi = 1
+local exEnd = 0
+local exStart = 0
+local function drawQ()
+	local q = qs[qi]
+	if not q then
+		return
+	end
+	exQ.Text = "Pregunta " .. qi .. " de " .. #qs .. "\n" .. q[1]
+	for k, b in exBtns do
+		b.Text = string.char(64 + k) .. ")  " .. q[2][k]
+		b.BackgroundColor3 = if answers[qi] == k then Color3.fromRGB(31, 95, 191) else Color3.fromRGB(90, 96, 110)
+	end
+end
+for k = 1, 3 do
+	local b = button(exam, "", UDim2.new(0, 16, 0, 170 + (k - 1) * 58), UDim2.new(1, -32, 0, 50), Color3.fromRGB(90, 96, 110), function()
+		answers[qi] = k
+		drawQ()
+	end)
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	table.insert(exBtns, b)
+end
+button(exam, "◀ Anterior", UDim2.new(0, 16, 1, -52), UDim2.new(0, 140, 0, 40), Color3.fromRGB(60, 64, 80), function()
+	qi = math.max(1, qi - 1)
+	drawQ()
+end)
+button(exam, "Siguiente ▶", UDim2.new(0, 166, 1, -52), UDim2.new(0, 140, 0, 40), Color3.fromRGB(60, 64, 80), function()
+	qi = math.min(#qs, qi + 1)
+	drawQ()
+end)
+local submit = button(exam, "Entregar examen", UDim2.new(1, -236, 1, -52), UDim2.new(0, 220, 0, 40), Color3.fromRGB(42, 157, 85), function()
+	local all = true
+	for i = 1, #qs do
+		if not answers[i] then
+			all = false
+		end
+	end
+	if all or os.clock() - exStart > 600 then
+		examEv:FireServer("submit", answers)
+		exam.Visible = false
+	else
+		toast("Responde todas las preguntas (o espera 10 minutos) para poder entregar")
+	end
+end)
+local _ = submit
+examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any)
+	if kind == "theory" then
+		qs = a
+		answers = {}
+		qi = 1
+		exStart = os.clock()
+		exEnd = os.clock() + (b or 1800)
+		exam.Visible = true
+		drawQ()
+	elseif kind == "result" then
+		exam.Visible = false
+		toast(if a then "✅ APTO en el teórico (" .. b .. " fallos)" else "❌ NO APTO (" .. b .. " fallos)")
+	elseif kind == "practical" then
+		toast(if a then "🪪 ¡APTO en el práctico!" else "❌ NO APTO en el práctico: " .. tostring(b))
+	end
+end)
+
+-- ---------------- lluvia y tormenta ----------------
+local rainPart = Instance.new("Part")
+rainPart.Anchored = true
+rainPart.CanCollide = false
+rainPart.CanQuery = false
+rainPart.Transparency = 1
+rainPart.Size = Vector3.new(160, 1, 160)
+rainPart.Parent = workspace
+local rain = Instance.new("ParticleEmitter")
+rain.Texture = "rbxasset://textures/particles/sparkles_main.dds"
+rain.Color = ColorSequence.new(Color3.fromRGB(190, 210, 240))
+rain.LightEmission = 0.2
+rain.Size = NumberSequence.new(0.15)
+rain.Lifetime = NumberRange.new(1, 1.4)
+rain.Speed = NumberRange.new(70, 90)
+rain.EmissionDirection = Enum.NormalId.Bottom
+rain.Rate = 0
+rain.Parent = rainPart
+local cc = Instance.new("ColorCorrectionEffect")
+cc.Parent = Lighting
+local rainSound: Sound? = nil
+
+-- ---------------- teclas ----------------
+local seatNow: VehicleSeat? = nil
+UIS.InputBegan:Connect(function(i, gp)
+	if gp then
+		return
+	end
+	local k = i.KeyCode
+	if k == Enum.KeyCode.M then
+		if menu.Visible then
+			menu.Visible = false
+		else
+			openMenu("viajar")
+		end
+	elseif k == Enum.KeyCode.P then
+		togglePhone()
+	elseif k == Enum.KeyCode.H then
+		if menu.Visible then
+			menu.Visible = false
+		else
+			openMenu("ayuda")
+		end
+	elseif k == Enum.KeyCode.V then
+		camI = camI % #camModes + 1
+		applyCam()
+	elseif seatNow then
+		local map = { [Enum.KeyCode.Q] = "indL", [Enum.KeyCode.E] = "indR", [Enum.KeyCode.Z] = "hazard", [Enum.KeyCode.L] = "light", [Enum.KeyCode.B] = "belt", [Enum.KeyCode.G] = "horn", [Enum.KeyCode.F] = "siren", [Enum.KeyCode.C] = "cruise" }
+		if map[k] then
+			veh:FireServer(map[k])
+		elseif k == Enum.KeyCode.R then
+			veh:FireServer("alt", 1)
+		elseif k == Enum.KeyCode.T then
+			veh:FireServer("alt", -1)
+		end
+	end
+end)
+UIS.InputEnded:Connect(function(i)
+	if seatNow and (i.KeyCode == Enum.KeyCode.R or i.KeyCode == Enum.KeyCode.T) then
+		veh:FireServer("alt", 0)
+	end
+end)
+
+-- ---------------- cada fotograma ----------------
+local sendT, parkT, thunderT = 0, 0, 10
+local lastInd = 0
 RunService.RenderStepped:Connect(function(dt)
 	local t = Lighting.ClockTime
-	clock.Text = string.format("%02d:%02d %s", math.floor(t), math.floor((t % 1) * 60), if t > 6.5 and t < 19.5 then "☀" else "☾")
+	local w = RS:GetAttribute("Weather") or "Soleado"
+	local icon = if w == "Lluvia" then "🌧" elseif w == "Tormenta" then "⛈" elseif w == "Nublado" then "☁" elseif t > 6.5 and t < 19.5 then "☀" else "☾"
+	clock.Text = string.format("%02d:%02d %s", math.floor(t), math.floor((t % 1) * 60), icon)
 	if annT > 0 then
 		annT -= dt
 		if annT <= 0 then
 			ann.Visible = false
 		end
 	end
+	-- trabajo, permiso y calabozo
+	job.Text = (if plr.Team then plr.Team.Name else "Ciudadanos")
+	local per = plr:GetAttribute("Permisos")
+	local pts = plr:GetAttribute("Licencia")
+	permit.Text = if typeof(per) == "string" and per ~= "" then "🪪 " .. per .. " · " .. tostring(pts) .. " pts" else "🪪 Sin permiso"
+	local cita = plr:GetAttribute("Cita")
+	if typeof(cita) == "number" then
+		permit.Text = string.format("📅 Cita %02d:00", cita)
+	end
+	local ju = plr:GetAttribute("JailUntil")
+	if typeof(ju) == "number" then
+		jail.Visible = true
+		jail.Text = "🔒 Calabozo: " .. math.max(0, math.ceil(ju - workspace:GetServerTimeNow())) .. " s"
+	else
+		jail.Visible = false
+	end
+	-- examen: tiempo
+	if exam.Visible then
+		local left = math.max(0, exEnd - os.clock())
+		exHead.Text = string.format("JEFATURA PROVINCIAL DE TRÁFICO · Examen teórico · %02d:%02d", math.floor(left / 60), math.floor(left % 60))
+	end
+	-- misión: flecha hacia el destino
+	local mp = plr:GetAttribute("MisionPos")
 	local ch = plr.Character
+	local root = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if typeof(mp) == "Vector3" and root then
+		mission.Visible = true
+		arrow.Visible = true
+		local cam = workspace.CurrentCamera
+		local to = mp - root.Position
+		local f = cam.CFrame.LookVector
+		local a = math.atan2(to.X, to.Z) - math.atan2(f.X, f.Z)
+		arrow.Rotation = -math.deg(a) + 180
+		mission.Text = tostring(plr:GetAttribute("Mision") or "") .. "  ·  " .. math.floor(Vector3.new(to.X, 0, to.Z).Magnitude) .. " m"
+	else
+		mission.Visible = false
+		arrow.Visible = false
+	end
+	-- vehículo
 	local h = ch and ch:FindFirstChildOfClass("Humanoid")
 	local s = h and h.SeatPart
 	if s and s:IsA("VehicleSeat") then
-		speed.Visible = true
+		seatNow = s
+		dash.Visible = true
+		vbtn.Visible = true
 		local v = s.AssemblyLinearVelocity
-		speed.Text = math.floor(Vector3.new(v.X, 0, v.Z).Magnitude * 1.1) .. " km/h"
+		local sp = math.floor(Vector3.new(v.X, 0, v.Z).Magnitude * Config.KMH)
+		spd.Text = tostring(sp)
+		local lim = s:GetAttribute("Limit") or 0
+		limitL.Visible = lim > 0
+		limitL.Text = tostring(lim)
+		spd.TextColor3 = if lim > 0 and sp > lim then RED else WHITE
+		roadL.Text = tostring(s:GetAttribute("Road") or "")
+		local ind = s:GetAttribute("Ind") or 0
+		local blink = math.floor(os.clock() * 3) % 2 == 0
+		indL.TextColor3 = if (ind == -1 or ind == 2) and blink then Color3.fromRGB(60, 255, 90) else Color3.fromRGB(60, 60, 60)
+		indR.TextColor3 = if (ind == 1 or ind == 2) and blink then Color3.fromRGB(60, 255, 90) else Color3.fromRGB(60, 60, 60)
+		if ind ~= 0 and blink ~= (lastInd == 1) then
+			sfx(Config.SOUNDS.tick, 0.2)
+		end
+		lastInd = if blink then 1 else 0
+		local lm = s:GetAttribute("Lights") or 0
+		lightL.Text = ({ "💡 Apagadas", "💡 Posición", "💡 Cruce", "💡 Carretera" })[lm + 1]
+		local belt = s:GetAttribute("Belt")
+		beltL.Text = if belt then "🪢 Cinturón ✔" else "🪢 ¡Cinturón! (B)"
+		beltL.TextColor3 = if belt then Color3.fromRGB(110, 230, 140) else RED
+		local cr = s:GetAttribute("Cruise") or 0
+		cruiseL.Text = if cr > 0 then "⏩ Crucero " .. cr else ""
+		adasL.Text = "ADAS: " .. tostring(s:GetAttribute("ADAS") or "") .. (if s:GetAttribute("Fatigue") then "  ☕ ¡Descansa!" else "")
+		local warn = s:GetAttribute("Warn") or ""
+		warnL.Visible = warn ~= ""
+		warnL.Text = if warn == "AEB" then "⚠️ FRENADA DE EMERGENCIA (AEB)" elseif warn == "ISA" then "🚫 Límite de velocidad (ISA)" elseif warn == "LKA" then "↔️ Mantén tu carril (LKA)" elseif warn == "ECALL" then "🆘 eCall: aviso al 112" else warn
+		local bsm = s:GetAttribute("BSM") or 0
+		bsmL.Visible = bsm == -1
+		bsmR.Visible = bsm == 1
+		-- sensores de aparcamiento: pitidos más rápidos cuanto más cerca
+		local pk = s:GetAttribute("Park") or -1
+		if pk >= 0 then
+			parkT -= dt
+			if parkT <= 0 then
+				parkT = math.clamp(pk / 12, 0.08, 0.8)
+				sfx(Config.SOUNDS.beep, 0.35)
+			end
+		end
+		-- mandos al servidor
+		sendT -= dt
+		if sendT <= 0 then
+			sendT = 1 / 15
+			veh:FireServer("input", { s.ThrottleFloat, s.SteerFloat })
+		end
 	else
-		speed.Visible = false
+		seatNow = nil
+		dash.Visible = false
+		vbtn.Visible = false
+		warnL.Visible = false
+		bsmL.Visible, bsmR.Visible = false, false
 	end
+	-- lluvia alrededor de la cámara
+	local cam = workspace.CurrentCamera
+	rainPart.CFrame = CFrame.new(cam.CFrame.Position + Vector3.new(0, 60, 0))
+	local raining = w == "Lluvia" or w == "Tormenta"
+	rain.Rate = if raining then (if w == "Tormenta" then 900 else 500) else 0
+	if raining and not rainSound and Config.SOUNDS.rain ~= "" then
+		local rs = Instance.new("Sound")
+		rs.SoundId = Config.SOUNDS.rain
+		rs.Looped = true
+		rs.Volume = 0.3
+		rs.Parent = SoundService
+		rs:Play()
+		rainSound = rs
+	elseif not raining and rainSound then
+		rainSound:Destroy()
+		rainSound = nil
+	end
+	cc.Brightness = math.max(0, cc.Brightness - dt * 2)
+	cc.Saturation = if raining then -0.2 else 0
+	if w == "Tormenta" then
+		thunderT -= dt
+		if thunderT <= 0 then
+			thunderT = 8 + math.random() * 12
+			cc.Brightness = 0.6
+			task.delay(0.8, function()
+				sfx(Config.SOUNDS.thunder, 0.8)
+			end)
+		end
+	end
+end)
+heliOn = heliOn
+
+-- bienvenida
+task.delay(2, function()
+	toast("¡Bienvenido/a a Bahía Sol! ☰ menú (M) · 📱 teléfono (P) · 🎥 cámara (V)")
+	toast("🪪 Para conducir sácate el permiso en la Jefatura Provincial de Tráfico (☰ ▸ Viajar)")
 end)
