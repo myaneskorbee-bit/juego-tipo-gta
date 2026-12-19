@@ -866,3 +866,24 @@ export function animAnimal(a, ph, amt) {
 
 // coche eléctrico de 0 emisiones: el único que puede entrar en los pueblos de las islas (zona de bajas emisiones)
 CAR_SPECS.voltio = { ...CAR_SPECS.hatch, name: 'Voltio (eléctrico)', paint: '#2ec27e', eco: true, phys: { ...CAR_SPECS.hatch.phys, acc: 11, max: 36 } };
+
+// autobús urbano conducible (diseño original): ventanas corridas, letrero de destino y puertas
+CAR_SPECS.bus = { ...CAR_SPECS.fire, name: 'Autobús urbano', paint: '#0b7a4b', phys: { acc: 7, max: 30 }, sirens: 0, siren: undefined, service: 0, decal: undefined, barX: undefined, barY: undefined,
+  L: 11, W: 2.5, clear: .3, n: 8, tumble: .02, pf: 4.5, pr: 4.5, rf: .5, rr: .25,
+  top: [[-5.5, 2.95], [-5.45, 3.05], [5.2, 3.05], [5.45, 2.9], [5.5, 1.0]],
+  cab: { xs: 5.2, xf: 5.3, xr: 5.35, xe: 5.4, y: 2.9, w: .3, top: .5 },
+  wh: { r: .5, w: .36, xf: 3.6, xr: -3.4, track: .98, style: '6', rim: '#c9ccd1', cal: '#333' },
+  details(d) {
+    const hx = d.hl;
+    d.sym(s => {
+      d.box('trim', [9.6, 1.05, .04], [-.3, 2.2, s * (d.W / 2 + .01)], '#1b2533');
+      for (let k = 0; k < 8; k++) d.box('trim', [.08, 1.05, .05], [-4.8 + k * 1.3, 2.2, s * (d.W / 2 + .015)], '#e8e8e8');
+      d.box('light', [.05, .18, .36], [hx - .02, .95, s * .92], HEAD); d.box('light', [.05, .26, .3], [-hx + .02, 1.05, s * .92], TAIL);
+    });
+    d.box('trim', [.04, 1.35, d.W * .88], [hx - .01, 2.05, 0], '#1b2533');
+    d.box('light', [.04, .32, 1.6], [hx, 2.86, 0], '#ffb800');
+    d.box('trim', [.04, 1.0, d.W * .8], [-hx + .01, 2.2, 0], '#1b2533');
+    d.box('trim', [1.1, 2.0, .05], [4.2, 1.35, d.W / 2 + .02], '#2a2d33');
+    d.box('trim', [1.1, 2.0, .05], [.2, 1.35, d.W / 2 + .02], '#2a2d33');
+  },
+};
