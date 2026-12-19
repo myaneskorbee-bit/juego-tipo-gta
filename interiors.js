@@ -248,6 +248,7 @@ export function createVisit(kind) {
     bus: { W: 28, D: 18, floor: '#b9bec4', tile: '#aeb3b9', wall: '#eef1f4', bg: '#13161b', title: 'ESTACIÓN DE AUTOBUSES', tc: '#0b7a4b' },
     gym: { W: 36, D: 24, floor: '#5a5f66', tile: '#535860', wall: '#eef3f6', bg: '#101418', title: 'POLIDEPORTIVO · GIMNASIO Y PISCINA CUBIERTA', tc: '#e85d04' },
     airport: { W: 44, D: 28, floor: '#d9dde2', tile: '#cdd2d8', wall: '#f2f5f8', bg: '#0f1620', title: 'AEROPUERTO INTERNACIONAL DE BAHÍA SOL', tc: '#1d4ed8' },
+    tv: { W: 40, D: 26, floor: '#2a2e36', tile: '#30353e', wall: '#1d2230', bg: '#0b0e14', title: 'TV BAHÍA SOL · CENTRO DE PRODUCCIÓN Y RADIO', tc: '#c8102e' },
     museo: { W: 34, D: 24, floor: '#d8d2c8', tile: '#cfc8bc', wall: '#fbfaf6', bg: '#16161a', title: 'MUSEO DE ARTE DE BAHÍA SOL', tc: '#222' },
   }[kind];
   const { W, D } = cfg, WH = 5.2;
@@ -408,6 +409,36 @@ export function createVisit(kind) {
     box([5, 1.1, 1.2], [-W / 2 + 4, .55, -3], '#7a5a3a'); npc(-W / 2 + 4, -4.2, Math.PI / 2, false); act('air_cafe', -W / 2 + 4, -1.2, 'Cafetería: tomar algo antes de volar ($2)');
     // ventanal con vistas a la pista
     plane(W - 1, 2.4, [0, 3.9, -D / 2 + .16], 0, new THREE.MeshBasicMaterial({ color: '#9cc9ec' }));
+  } else if (kind === 'tv') {
+    // plató de informativos (izquierda), sala de control (derecha) y estudio de radio (fondo)
+    const scr = [];
+    // plató: mesa curva, fondo de pantallas, focos y cámaras
+    box([7, 1.0, 1.6], [-11, .5, -4], '#c8102e'); box([7.2, .08, 1.8], [-11, 1.04, -4], '#e9eef5', false);
+    npc(-11, -5.2, Math.PI / 2, false, true); npc(-9, -5.2, Math.PI / 2, false, true);
+    scr.push({ w: 9, h: 3.4, p: [-11, 2.9, -D / 2 + .25], ry: 0 });
+    for (const x of [-16, -6]) { box([.2, 3.8, 3], [x, 1.9, -D / 2 + 1.6], '#1b2b4a', false); }
+    label('TELEDIARIO', '#c8102e', 4, .7, [-11, 4.95, -D / 2 + .3], 0);
+    for (const [x, z] of [[-14, 2], [-11, 3], [-8, 2]]) { cyl(.08, 1.4, [x, .7, z], '#333'); box([.6, .5, 1], [x, 1.6, z], '#222', false); box([.5, .35, .1], [x, 1.6, z + .55], '#111', false); }
+    act('tv_desk', -11, -2.6, 'Plató: sentarte a presentar el telediario en directo');
+    act('tv_cam', -11, 3.8, 'Cámara 2: mirar el plató por la cámara');
+    // sala de control: mesa de realización con monitores
+    box([12, 1, 1.6], [9, .5, -1], '#2b2f3a'); box([12.2, .06, 1.8], [9, 1.03, -1], '#444a56', false);
+    for (let k = 0; k < 4; k++) scr.push({ w: 2.6, h: 1.5, p: [4.5 + k * 3, 2.1, -1.95], ry: 0 });
+    scr.push({ w: 5.5, h: 2.6, p: [9, 4.0, -1.95], ry: 0 });
+    box([12.4, 4.6, .2], [9, 2.4, -2.15], '#151922', false);
+    npc(6, .3, -Math.PI / 2, false, true); npc(12, .3, -Math.PI / 2, false, true);
+    label('REALIZACIÓN · EN EL AIRE', '#c8102e', 5, .6, [9, 5.65, -2.0], 0);
+    act('tv_air', 9, 1.2, 'Mesa de realización: elegir qué se emite ahora');
+    act('tv_sched', 15.5, 4, 'Programación: ver y cambiar la parrilla de TV Bahía Sol');
+    box([.2, 3, 5], [W / 2 - .3, 1.8, 4], '#0f1520', false); scr.push({ w: 4.6, h: 2.6, p: [W / 2 - .45, 2, 4], ry: -Math.PI / 2 });
+    // estudio de radio con cristal
+    box([.15, 2.6, 7], [0, 1.3, -9.4], '#8fc3e6', false); box([5, .9, 1.4], [5.5, .45, -10.5], '#3b2f4a'); cyl(.05, .5, [5.5, 1.15, -10.5], '#222', false);
+    npc(5.5, -11.7, Math.PI / 2, false, true); label('BAHÍA SOL RADIO · ON AIR', '#7b2cbf', 5, .6, [5.5, 3.4, -D / 2 + .3], 0);
+    act('tv_radio', 5.5, -8.7, 'Estudio de radio: entrar en antena con Bahía Sol Radio');
+    // vestíbulo
+    box([4, 1.1, 1], [-2, .55, 8.5], '#c8102e'); npc(-2, 7.4, Math.PI / 2, false); act('tv_info', -2, 10, 'Recepción: visita guiada de TV Bahía Sol');
+    npc(-14, 6, 0, false); npc(14, 8, Math.PI, false);
+    extra.push(['tvScr', scr]);
   } else if (kind === 'museo') {
     // salas con tabiques, cuadros con cartela, esculturas sobre peanas y bancos
     box([.3, 4, 8], [-6, 2, -4], cfg.wall); box([.3, 4, 8], [6, 2, -4], cfg.wall);
@@ -436,7 +467,7 @@ export function createVisit(kind) {
     },
     tick(t) { for (const [k, m] of extra) { if (k === 'spin') m.rotation.y = t * .4; if (k === 'water') m.material.opacity = .84 + Math.sin(t * 2) * .04; } },
   };
-  for (const [k, v] of extra) { if (k === 'mons') it.mons = v; if (k === 'bscr') it.bscr = v; if (k === 'bscrT') it.bscrT = v; }
+  for (const [k, v] of extra) { if (k === 'mons') it.mons = v; if (k === 'bscr') it.bscr = v; if (k === 'bscrT') it.bscrT = v; if (k === 'tvScr') it.tvScr = v; }
   return it;
 }
 
