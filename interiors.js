@@ -408,6 +408,11 @@ export function createVisit(kind) {
     // tienda libre de impuestos y cafetería
     box([6, 1.2, 3], [W / 2 - 4, .6, -2], '#c9a24b'); label('TIENDA LIBRE DE IMPUESTOS', '#c9a24b', 4.5, .5, [W / 2 - .2, 3, -2], -Math.PI / 2); act('air_shop', W / 2 - 4, .4, 'Mirar la tienda libre de impuestos');
     box([5, 1.1, 1.2], [-W / 2 + 4, .55, -3], '#7a5a3a'); npc(-W / 2 + 4, -4.2, Math.PI / 2, false); act('air_cafe', -W / 2 + 4, -1.2, 'Cafetería: tomar algo antes de volar ($2)');
+    // recogida de equipajes: cinta con maletas
+    box([1.8, .6, 4.6], [-19.6, .3, 5.2], '#3a3f47'); box([1.5, .05, 4.4], [-19.6, .62, 5.2], '#1b1d21', false);
+    for (const [z, c] of [[3.4, '#d0021b'], [4.6, '#1d4ed8'], [5.8, '#2a9d55'], [6.9, '#f2c200']]) box([.7, .45, .3], [-19.6, .87, z], c, false);
+    label('RECOGIDA DE EQUIPAJES · CINTA 1', '#1d4ed8', 3.4, .45, [-W / 2 + .2, 2.6, 5.2], Math.PI / 2);
+    act('air_bag', -17.4, 5.2, 'Cinta de equipajes: recoger tu maleta');
     // ventanal con vistas a la pista
     plane(W - 1, 2.4, [0, 3.9, -D / 2 + .16], 0, new THREE.MeshBasicMaterial({ color: '#9cc9ec' }));
   } else if (kind === 'tv') {
