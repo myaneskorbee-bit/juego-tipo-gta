@@ -42,8 +42,8 @@ local function makeCar(parent: Instance, cf: CFrame, color: Color3): CarT
 		wh.Shape = Enum.PartType.Cylinder
 	end
 	-- logo pequeñito en un solo lado
-	local lg = add(Vector3.new(0.1, 0.9, 0.9), 3.25, 1.3, 1, rgb(255, 255, 255))
-	B.sign(lg, Enum.NormalId.Right, "BS", rgb(255, 255, 255), rgb(200, 16, 46), true)
+	local lg = add(Vector3.new(0.1, 0.9, 1.1), 3.25, 1.3, 1, color)
+	B.sign(lg, Enum.NormalId.Right, "BS", color, color, true)
 	local seat = Instance.new("VehicleSeat")
 	seat.Size = Vector3.new(2, 1, 2)
 	seat.CFrame = cf * CFrame.new(-1.3, 2.4, 1)

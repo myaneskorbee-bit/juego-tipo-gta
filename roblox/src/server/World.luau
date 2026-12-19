@@ -130,6 +130,11 @@ function World.build()
 				local sg = B.part(folder, Vector3.new(30, 4, 0.4), CFrame.new(bx, y + 22, bz - 9.8), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
 				B.sign(sg, Enum.NormalId.Back, "AYUNTAMIENTO", rgb(122, 90, 30), rgb(255, 255, 255))
 				ay.Name = "Ayuntamiento"
+				-- gran cartel con el logo junto a la plaza
+				B.part(folder, Vector3.new(1, 22, 1), CFrame.new(bx - 38, y + 11, bz + 30), rgb(60, 64, 70), Enum.Material.Metal)
+				local bb = B.part(folder, Vector3.new(1, 20, 25), CFrame.new(bx - 38, y + 26, bz + 30), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
+				B.sign(bb, Enum.NormalId.Right, "BAHÍA SOL", rgb(255, 255, 255), rgb(200, 16, 46), true)
+				B.sign(bb, Enum.NormalId.Left, "BAHÍA SOL", rgb(255, 255, 255), rgb(200, 16, 46), true)
 				local sp = Instance.new("SpawnLocation")
 				sp.Anchored = true
 				sp.Size = Vector3.new(10, 1, 10)

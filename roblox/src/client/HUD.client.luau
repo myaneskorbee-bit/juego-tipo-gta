@@ -38,7 +38,15 @@ local function label(parent: Instance, text: string, pos: UDim2, size: UDim2, bg
 	return t
 end
 
-label(gui, "☀ BAHÍA SOL", UDim2.new(0, 12, 0, 8), UDim2.new(0, 170, 0, 34), RED)
+do
+	local Logo = require(RS:WaitForChild("Shared"):WaitForChild("Logo"))
+	local holder = Instance.new("Frame")
+	holder.BackgroundTransparency = 1
+	holder.Position = UDim2.new(0, 8, 0, 4)
+	holder.Size = UDim2.new(0, 124, 0, 100)
+	holder.Parent = gui
+	Logo.draw(holder, 2)
+end
 local money = label(gui, "$100", UDim2.new(1, -142, 0, 8), UDim2.new(0, 130, 0, 38), nil, Color3.fromRGB(120, 255, 160))
 local clock = label(gui, "12:00", UDim2.new(1, -112, 0, 52), UDim2.new(0, 100, 0, 28))
 local speed = label(gui, "0 km/h", UDim2.new(0.5, -70, 1, -70), UDim2.new(0, 140, 0, 44))
@@ -55,7 +63,7 @@ help.TextYAlignment = Enum.TextYAlignment.Top
 help.Text = "BAHÍA SOL · CÓMO SE JUEGA\n\n• Muévete con W A S D y salta con Espacio.\n• Coches: acércate y pulsa E para conducir. W acelera, S frena y marcha atrás, A/D giran. Espacio para bajarte.\n• Tren de cercanías: 2 vías y 6 estaciones. Espera en el andén detrás de la línea amarilla, entra cuando se abran las puertas y siéntate. Ganas $10 en cada estación.\n• Los andenes están al lado de la vía, sin tocar el tren. Se sube al andén por el escalón de atrás.\n• De noche se encienden solas las farolas.\n\nPulsa H para cerrar esta ayuda."
 help.Visible = true
 local hb = Instance.new("TextButton")
-hb.Position = UDim2.new(0, 190, 0, 8)
+hb.Position = UDim2.new(0, 140, 0, 10)
 hb.Size = UDim2.new(0, 40, 0, 34)
 hb.BackgroundColor3 = Color3.fromRGB(27, 16, 48)
 hb.TextColor3 = Color3.new(1, 1, 1)

@@ -1,6 +1,7 @@
 --!strict
 -- utilidades para crear piezas
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
+local Logo = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Logo"))
 local B = {}
 
 B.rgb = Color3.fromRGB
@@ -32,7 +33,16 @@ function B.sign(p: BasePart, face: Enum.NormalId, text: string, bg: Color3, fg: 
 	g.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
 	g.PixelsPerStud = 30
 	g.Parent = p
-	if useLogo and Config.LOGO_ID ~= "" then
+	if useLogo and Config.LOGO_ID == "" then
+		g.PixelsPerStud = 60
+		local bgf = Instance.new("Frame")
+		bgf.Size = UDim2.fromScale(1, 1)
+		bgf.BackgroundColor3 = bg
+		bgf.BackgroundTransparency = if bg == fg then 1 else 0
+		bgf.BorderSizePixel = 0
+		bgf.Parent = g
+		Logo.draw(bgf, math.max(1, math.floor(math.min(p.Size.Y, p.Size.Z) * 2)))
+	elseif useLogo then
 		local im = Instance.new("ImageLabel")
 		im.Size = UDim2.fromScale(1, 1)
 		im.BackgroundTransparency = 1

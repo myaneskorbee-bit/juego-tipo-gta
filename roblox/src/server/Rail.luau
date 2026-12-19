@@ -101,7 +101,7 @@ local function buildStation(folder: Instance, name: string, a: number)
 			B.sign(sg, Enum.NormalId.Right, name, RED, WHITE)
 			local q2 = p.Unit * (r + side * 17)
 			local pos2 = Vector3.new(q2.X, FY + 5, q2.Z)
-			local logo = B.part(st, Vector3.new(0.4, 4, 4), CFrame.lookAt(pos2, pos2 + t), WHITE, Enum.Material.SmoothPlastic)
+			local logo = B.part(st, Vector3.new(0.4, 4.5, 5.6), CFrame.lookAt(pos2, pos2 + t), WHITE, Enum.Material.SmoothPlastic)
 			B.sign(logo, Enum.NormalId.Left, "BAHÍA SOL", WHITE, RED, true)
 			B.sign(logo, Enum.NormalId.Right, "BAHÍA SOL", WHITE, RED, true)
 		end
@@ -155,7 +155,7 @@ local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, c
 			end
 		end
 		-- logo en el costado
-		local lg = add(Vector3.new(0.12, 2.4, 6), x + sx * 0.36, 2.2, 0, WHITE)
+		local lg = add(Vector3.new(0.12, 3.4, 4.2), x + sx * 0.36, 2.4, 0, WHITE)
 		B.sign(lg, if sx > 0 then Enum.NormalId.Right else Enum.NormalId.Left, "BAHÍA SOL", WHITE, RED, true)
 	end
 	local roof = add(Vector3.new(10, 0.8, CAR_L), 0, 10.4, 0, rgb(200, 204, 210), Enum.Material.Metal)
