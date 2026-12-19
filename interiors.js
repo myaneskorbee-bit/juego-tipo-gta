@@ -181,3 +181,196 @@ export function createControl() {
     tick() { },
   };
 }
+
+// ---------------- edificios visitables: comisaría, bomberos, ayuntamiento, plaza de toros y museo de arte ----------------
+// cuadros originales pintados con canvas (nada copiado: composiciones generadas aquí)
+function artCanvas(style, seed) {
+  const c = document.createElement('canvas'); c.width = 256; c.height = 192; const g = c.getContext('2d'), r = rng(seed);
+  const W = 256, H = 192;
+  if (style === 'sunset') { // atardecer en la bahía
+    const gr = g.createLinearGradient(0, 0, 0, H * .62); gr.addColorStop(0, '#2b1d5c'); gr.addColorStop(.55, '#e8576b'); gr.addColorStop(1, '#ffc46b'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ffe2a0'; g.beginPath(); g.arc(W * .62, H * .6, 26, Math.PI, 0); g.fill();
+    g.fillStyle = '#1d4e7a'; g.fillRect(0, H * .6, W, H * .4); g.fillStyle = 'rgba(255,214,140,.55)'; for (let i = 0; i < 18; i++) g.fillRect(W * .62 - 30 + r() * 60, H * .62 + i * 4, 10 + r() * 30, 2);
+    g.fillStyle = '#152238'; g.beginPath(); g.moveTo(0, H * .6); g.lineTo(40, H * .48); g.lineTo(90, H * .6); g.fill();
+    g.strokeStyle = '#152238'; g.lineWidth = 3; g.beginPath(); g.moveTo(200, H); g.quadraticCurveTo(205, 120, 190, 70); g.stroke();
+    for (let k = 0; k < 6; k++) { g.beginPath(); g.moveTo(190, 70); g.quadraticCurveTo(190 + Math.cos(k) * 30, 60 + Math.sin(k * 2) * 10, 190 + Math.cos(k * 1.1) * 44, 80 + k * 3); g.stroke(); }
+  } else if (style === 'geo') { // geometría de colores
+    g.fillStyle = '#f4efe4'; g.fillRect(0, 0, W, H); const C = ['#e63946', '#1d3557', '#f1c40f', '#2a9d8f', '#f4a261', '#111'];
+    for (let i = 0; i < 14; i++) { g.fillStyle = C[Math.floor(r() * C.length)]; const x = r() * W, y = r() * H, s = 20 + r() * 70; if (r() < .4) { g.beginPath(); g.arc(x, y, s / 2, 0, 7); g.fill(); } else if (r() < .5) g.fillRect(x - s / 2, y - s / 3, s, s * .66); else { g.beginPath(); g.moveTo(x, y - s / 2); g.lineTo(x + s / 2, y + s / 2); g.lineTo(x - s / 2, y + s / 2); g.fill(); } }
+    g.strokeStyle = '#111'; g.lineWidth = 4; for (let i = 0; i < 4; i++) { g.beginPath(); g.moveTo(r() * W, 0); g.lineTo(r() * W, H); g.stroke(); }
+  } else if (style === 'city') { // ciudad de noche
+    g.fillStyle = '#0d1430'; g.fillRect(0, 0, W, H); g.fillStyle = '#f5f0c8'; g.beginPath(); g.arc(40, 36, 14, 0, 7); g.fill();
+    for (let x = 0; x < W;) { const w = 18 + r() * 30, h = 50 + r() * 110; g.fillStyle = ['#1f2a50', '#26335e', '#18213f'][Math.floor(r() * 3)]; g.fillRect(x, H - h, w, h); g.fillStyle = '#ffd36b'; for (let yy = H - h + 6; yy < H - 6; yy += 9) for (let xx = x + 3; xx < x + w - 4; xx += 7) if (r() < .45) g.fillRect(xx, yy, 3, 4); x += w + 2; }
+  } else if (style === 'sea') { // olas
+    g.fillStyle = '#bfe3f0'; g.fillRect(0, 0, W, H);
+    for (let k = 0; k < 9; k++) { g.fillStyle = ['#0b4f7c', '#1b73a8', '#3d9bd1', '#e9f6fb'][k % 4]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 8) g.lineTo(x, 70 + k * 14 + Math.sin(x / 22 + k) * 10); g.lineTo(W, H); g.fill(); }
+  } else if (style === 'portrait') { // retrato abstracto
+    g.fillStyle = ['#e9c46a', '#a8dadc', '#f4a6a6'][Math.floor(r() * 3)]; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#5a3d2b'; g.beginPath(); g.ellipse(W / 2, 82, 40, 50, 0, 0, 7); g.fill(); g.fillStyle = '#d9a37a'; g.beginPath(); g.ellipse(W / 2, 92, 30, 38, 0, 0, 7); g.fill();
+    g.fillStyle = '#264653'; g.fillRect(W / 2 - 55, 140, 110, 60); g.fillStyle = '#111'; g.fillRect(W / 2 - 14, 86, 6, 4); g.fillRect(W / 2 + 8, 86, 6, 4); g.fillStyle = '#b5523b'; g.fillRect(W / 2 - 8, 110, 16, 3);
+  } else if (style === 'field') { // campos y molino
+    g.fillStyle = '#9fd3ff'; g.fillRect(0, 0, W, H); g.fillStyle = '#fff'; for (let i = 0; i < 4; i++) { g.beginPath(); g.ellipse(30 + r() * 200, 20 + r() * 40, 22, 9, 0, 0, 7); g.fill(); }
+    for (let k = 0; k < 5; k++) { g.fillStyle = ['#e9c46a', '#8ab17d', '#d4a017', '#6a994e', '#c9a227'][k]; g.beginPath(); g.moveTo(0, 100 + k * 18); g.quadraticCurveTo(W / 2, 80 + k * 22, W, 104 + k * 16); g.lineTo(W, H); g.lineTo(0, H); g.fill(); }
+    g.fillStyle = '#f2f2f2'; g.fillRect(180, 60, 16, 46); g.strokeStyle = '#555'; g.lineWidth = 3; g.beginPath(); g.moveTo(170, 50); g.lineTo(206, 76); g.moveTo(206, 50); g.lineTo(170, 76); g.stroke();
+  } else { // manchas expresivas
+    g.fillStyle = '#f7f3ea'; g.fillRect(0, 0, W, H);
+    for (let i = 0; i < 40; i++) { g.strokeStyle = `hsl(${Math.floor(r() * 360)},70%,${35 + r() * 30}%)`; g.lineWidth = 2 + r() * 10; g.beginPath(); const x = r() * W, y = r() * H; g.moveTo(x, y); g.bezierCurveTo(x + r() * 80 - 40, y + r() * 80 - 40, x + r() * 80 - 40, y + r() * 80 - 40, x + r() * 120 - 60, y + r() * 120 - 60); g.stroke(); }
+  }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function posterCanvas(lines, bg, fg) {
+  const c = document.createElement('canvas'); c.width = 192; c.height = 256; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 192, 256);
+  g.strokeStyle = fg; g.lineWidth = 6; g.strokeRect(8, 8, 176, 240); g.fillStyle = fg; g.textAlign = 'center';
+  lines.forEach((l, i) => { g.font = (i === 0 ? '900 26px' : '700 17px') + ' Arial,sans-serif'; g.fillText(l, 96, 50 + i * 34, 170); });
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const ART = [
+  ['sunset', 'Atardecer en la bahía', 'Carmen Robles, 1998', 'Óleo sobre lienzo. El sol se esconde tras el faro de Puerto Este.'],
+  ['geo', 'Plaza de colores', 'Iván Serrat, 2004', 'Formas puras: la pintora quería «oír» los colores de la feria.'],
+  ['city', 'Noche en Bahía Sol', 'Marta Quiles, 2011', 'Las ventanas encendidas de los rascacielos del centro.'],
+  ['sea', 'Mar de levante', 'Joan Ferrer, 1987', 'Las olas del temporal que cerró el puerto tres días.'],
+  ['portrait', 'Retrato de la abuela Rosa', 'Lucía Varela, 1976', 'La autora pintó a su abuela, pescadora de Cala Dorada.'],
+  ['field', 'Campos de Valle Verde', 'Tomás Gil, 1965', 'Trigo, olivos y el viejo molino antes de la autovía.'],
+  ['splash', 'Ritmo', 'Nerea Sol, 2019', 'Pintura de acción: la artista bailaba mientras pintaba.'],
+  ['geo', 'Tranvía azul', 'Iván Serrat, 2009', 'Homenaje a la primera línea de tren de la isla.'],
+  ['sunset', 'Palmeras al viento', 'Carmen Robles, 2002', 'Acuarela pintada desde la playa de Poniente.'],
+  ['city', 'Rascacielos', 'Marta Quiles, 2016', 'Los edificios de cristal vistos desde el río Claro.'],
+];
+
+export function createVisit(kind) {
+  const R = rng(kind.length * 977 + 13);
+  const cfg = {
+    police: { W: 26, D: 18, floor: '#8b919c', tile: '#7d838e', wall: '#e3e8ef', bg: '#141820', title: 'COMISARÍA DE POLICÍA LOCAL', tc: '#1f3b99' },
+    fire: { W: 32, D: 22, floor: '#6b6f75', tile: '#62666b', wall: '#e9e1d6', bg: '#16130f', title: 'PARQUE DE BOMBEROS', tc: '#c8141e' },
+    ayto: { W: 30, D: 22, floor: '#e8e0cf', tile: '#d9cfb9', wall: '#f3ead6', bg: '#1a150e', title: 'AYUNTAMIENTO DE BAHÍA SOL', tc: '#7a5a1e' },
+    toros: { W: 28, D: 20, floor: '#c9a27a', tile: '#bb9268', wall: '#f4ead8', bg: '#1a120c', title: 'MUSEO TAURINO · PATIO DE CUADRILLAS', tc: '#8b1e1e' },
+    museo: { W: 34, D: 24, floor: '#d8d2c8', tile: '#cfc8bc', wall: '#fbfaf6', bg: '#16161a', title: 'MUSEO DE ARTE DE BAHÍA SOL', tc: '#222' },
+  }[kind];
+  const { W, D } = cfg, WH = 5.2;
+  const scene = new THREE.Scene(); scene.background = new THREE.Color(cfg.bg);
+  scene.add(new THREE.HemisphereLight(0xfff6e8, 0x3a342c, 1.25));
+  for (const x of [-W / 3, 0, W / 3]) { const l = new THREE.PointLight(0xfff0d8, 20, 26, 1.6); l.position.set(x, 4.4, -1); scene.add(l); }
+  const P = [], solids = [], acts = [], npcs = [], extra = [];
+  const box = (sz, p, col, solid = true) => { P.push(part(new THREE.BoxGeometry(...sz), col, { p })); if (solid) solids.push({ x0: p[0] - sz[0] / 2 - .2, x1: p[0] + sz[0] / 2 + .2, z0: p[2] - sz[2] / 2 - .2, z1: p[2] + sz[2] / 2 + .2 }); };
+  const cyl = (r, h, p, col, solid = true) => { P.push(part(new THREE.CylinderGeometry(r, r, h, 14), col, { p })); if (solid) solids.push({ x0: p[0] - r - .2, x1: p[0] + r + .2, z0: p[2] - r - .2, z1: p[2] + r + .2 }); };
+  const plane = (w, h, p, ry, mat) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); m.position.set(...p); m.rotation.y = ry; scene.add(m); return m; };
+  const label = (txt, bg, w, h, p, ry, fg = '#fff') => { const c = document.createElement('canvas'); c.width = 512; c.height = 96; const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, 512, 96); g.fillStyle = fg; g.font = '800 40px Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, 256, 50, 490); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return plane(w, h, p, ry, new THREE.MeshBasicMaterial({ map: t })); };
+  // suelo con baldosas, paredes al fondo y a los lados, zócalo en la puerta
+  P.push(part(new THREE.PlaneGeometry(W, D), cfg.floor, { r: [-Math.PI / 2, 0, 0] }));
+  for (let x = -W / 2 + 1; x < W / 2; x += 2) for (let z = -D / 2 + 1; z < D / 2; z += 2) if ((x + z) % 4 === 0) P.push(part(new THREE.PlaneGeometry(1.96, 1.96), cfg.tile, { p: [x, .004, z], r: [-Math.PI / 2, 0, 0] }));
+  box([W, WH, .3], [0, WH / 2, -D / 2], cfg.wall, false); box([.3, WH, D], [-W / 2, WH / 2, 0], cfg.wall, false); box([.3, WH, D], [W / 2, WH / 2, 0], cfg.wall, false);
+  box([W, .25, .35], [0, .12, D / 2], '#9aa1ac', false);
+  box([W, .5, .1], [0, .25, -D / 2 + .2], cfg.tc, false); box([.1, .5, D], [-W / 2 + .2, .25, 0], cfg.tc, false); box([.1, .5, D], [W / 2 - .2, .25, 0], cfg.tc, false);
+  label(cfg.title, cfg.tc, 8, 1.1, [0, .9, D / 2 - .1], Math.PI);
+  const npc = (x, z, a, k, seat = false) => npcs.push({ x, z, a, kind: k, seat });
+  const act = (id, x, z, name, o = {}) => acts.push({ id, x, z, name, ...o });
+  const desk = (x, z, col = '#6b5a48', pc = true) => { box([2.4, .78, 1.1], [x, .39, z], col); box([2.5, .05, 1.2], [x, .8, z], '#e2ddd3', false); if (pc) { box([.9, .6, .06], [x, 1.15, z - .35], '#111'); box([.1, .3, .1], [x, .95, z - .32], '#333', false); } box([.55, .45, .55], [x, .23, z + 1], '#2e3440', false); box([.55, .65, .08], [x, .8, z + 1.27], '#2e3440', false); };
+  const plant = (x, z) => { box([.7, .7, .7], [x, .35, z], '#7a5a3a'); box([.9, 1.2, .9], [x, 1.3, z], '#3f7a3a', false); };
+  const picture = (style, seed, x, y, z, ry, w = 2.6, h = 1.95, info = null) => {
+    const nx = Math.sin(ry), nz = Math.cos(ry); // la normal del cuadro
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(w + .24, h + .24, .08), new THREE.MeshLambertMaterial({ color: '#3a2a1a' })); fr.position.set(x - nx * .03, y, z - nz * .03); fr.rotation.y = ry; scene.add(fr);
+    plane(w, h, [x + nx * .02, y, z + nz * .02], ry, new THREE.MeshBasicMaterial({ map: artCanvas(style, seed) }));
+    if (info) act('look', x + nx * 2.2, z + nz * 2.2, 'Mirar «' + info[1] + '»', { look: { x, y, z, nx, nz, w }, info });
+  };
+  if (kind === 'police') {
+    // mostrador de atención, mesas de agentes, calabozos y muro de cámaras de tráfico
+    box([7, 1.1, .9], [0, .55, 2.6], '#3d4f7a'); box([7.2, .06, 1.1], [0, 1.13, 2.6], '#cfd6e2', false); box([7, .5, .05], [0, 1.4, 2.2], '#9fc7d9', false);
+    npc(0, 1.4, -Math.PI / 2, 'pn'); act('pol_desk', 0, 4.1, 'Hablar con el agente de guardia');
+    for (const [x, z] of [[-9, -1.5], [-5, -1.5], [-9, -5.5], [-5, -5.5]]) { desk(x, z, '#4a5876'); npc(x, z + 1, -Math.PI / 2, 'pn', true); }
+    act('pol_pay', -3, 4.1, 'Pagar y borrar tu búsqueda (se entregan tus estrellas)');
+    // calabozos al fondo derecha
+    for (let k = 0; k < 3; k++) { const x = 3 + k * 3.4; box([.15, WH, 4], [x - 1.7, WH / 2, -D / 2 + 2], '#9aa1ac'); for (let b = 0; b < 9; b++) box([.06, 2.6, .06], [x - 1.4 + b * .34, 1.3, -D / 2 + 4], '#555b66', false); box([3.3, .1, .1], [x, 2.6, -D / 2 + 4], '#555b66', false); box([2, .4, .8], [x, .3, -D / 2 + .8], '#7f6a55', false); }
+    solids.push({ x0: 1, x1: W / 2, z0: -D / 2, z1: -D / 2 + 4.2 });
+    act('pol_cells', 6.5, -D / 2 + 5.6, 'Mirar los calabozos'); npc(11.5, -3.5, Math.PI, 'pn');
+    // muro CCTV en la pared derecha (4 pantallas con cámaras de calles en directo)
+    const mons = [];
+    for (let i = 0; i < 4; i++) { const r = Math.floor(i / 2), c = i % 2, z = .8 + c * 3.6, y = 3.4 - r * 1.9; box([.08, 1.75, 3.45], [W / 2 - .1, y, z], '#15181f', false); mons.push({ x: W / 2 - .2, y, z, w: 3.3, h: 1.65, ry: -Math.PI / 2 }); }
+    label('CCTV · TRÁFICO EN DIRECTO', '#1f3b99', 3.6, .45, [W / 2 - .25, 4.75, 2.6], -Math.PI / 2);
+    box([3, .78, 1], [W / 2 - 3, .39, 2.6], '#4a5876'); npc(W / 2 - 4.4, 2.6, 0, 'pn', true);
+    act('pol_cams', W / 2 - 3.5, 4.6, 'Ver las cámaras de tráfico (CCTV) a pantalla completa');
+    extra.push(['mons', mons]);
+    for (const [txt, x] of [['SE BUSCA', -11], ['AVISOS', -7.5]]) { plane(2, 2.6, [x, 2.6, -D / 2 + .17], 0, new THREE.MeshBasicMaterial({ map: posterCanvas([txt, 'Bahía Sol', '· · ·', 'Llama al 092'], '#f2eee2', '#1f3b99') })); }
+    plant(-W / 2 + 1, D / 2 - 1.4); plant(W / 2 - 1, D / 2 - 1.4);
+  } else if (kind === 'fire') {
+    // dos camiones en las cocheras, taquillas con cascos, barra para bajar y zona de mangueras
+    const truck = (x) => { box([3, 2.4, 9], [x, 1.6, -3], '#c8141e'); box([2.9, .9, 2.6], [x, 2.9, .2], '#c8141e', false); box([2.6, .7, .1], [x, 2.6, 1.55], '#9fd0e8', false); box([.4, .3, 7], [x - .9, 3.2, -4], '#d9d9d9', false); box([.4, .3, 7], [x + .9, 3.2, -4], '#d9d9d9', false); for (let k = 0; k < 8; k++) box([2.2, .08, .08], [x, 3.2, -7 + k * .9], '#d9d9d9', false); box([3.1, .25, 9.1], [x, .9, -3], '#eeeeee', false); for (const zz of [-6, -1, 1.5]) for (const s of [-1, 1]) cyl(.55, .4, [x + s * 1.45, .55, zz], '#1a1a1a', false); box([3.1, .25, .2], [x, 2.3, 1.5], '#f2c200', false); };
+    truck(-8); truck(-2.5);
+    act('fire_truck', -5.2, 3.2, 'Ver los camiones de bomberos');
+    for (let k = 0; k < 8; k++) { const x = 4 + k * 1.1; box([1, 2.1, .6], [x, 1.05, -D / 2 + .5], '#8a1a1a'); cyl(.25, .22, [x, 2.35, -D / 2 + .5], '#f2c200', false); }
+    act('fire_helmet', 8, -D / 2 + 2.4, 'Ponerte un casco y el traje de bombero');
+    cyl(.07, WH, [12.5, WH / 2, -2], '#d9d9d9', false); box([1.6, .05, 1.6], [12.5, .03, -2], '#333', false); act('fire_pole', 12.5, -.6, 'Bajar por la barra');
+    for (let k = 0; k < 4; k++) cyl(.45, .4, [W / 2 - .6, 1 + k * .9, 4 + k * 0], '#d6c24a', false);
+    box([3, .78, 1.6], [7, .39, 4], '#8a6b4a'); for (const s of [-1, 1]) box([3, .45, .45], [7, .23, 4 + s * 1.3], '#5a4636', false);
+    npc(6, 5.3, -Math.PI / 2, 'fire', true); npc(8, 2.7, Math.PI / 2, 'fire', true); npc(-5.2, 1.6, -Math.PI / 2, 'fire');
+    act('fire_chief', 7, 6.8, 'Hablar con la jefa de bomberos'); npc(7, 8, -Math.PI / 2, 'fire');
+    label('PELIGRO · SALIDA DE VEHÍCULOS', '#c8141e', 6, .7, [-5.2, 4.6, -D / 2 + .18], 0);
+    plant(W / 2 - 1, D / 2 - 1.4);
+  } else if (kind === 'ayto') {
+    // alfombra roja hasta el despacho de la alcaldesa, sala de plenos y atención ciudadana
+    box([3, .03, D - 4], [0, .02, 1], '#9b1b1b', false);
+    box([6, .9, 1.4], [0, .45, -D / 2 + 3], '#5a3a22'); box([6.2, .06, 1.6], [0, .92, -D / 2 + 3], '#3a2614', false);
+    box([.8, 1.4, .8], [0, .7, -D / 2 + 1.6], '#2e2018', false); npc(0, -D / 2 + 1.8, Math.PI / 2, false, true);
+    for (const [dx, c1, c2] of [[-4.6, '#c60b1e', '#ffc400'], [4.6, '#003399', '#ffcc00'], [3.2, '#ffffff', '#2f6bff']]) { cyl(.05, 3.2, [dx, 1.6, -D / 2 + 1.2], '#d8d8d8', false); box([1.2, .8, .02], [dx + .6, 2.8, -D / 2 + 1.2], c1, false); box([1.2, .27, .03], [dx + .6, 2.8, -D / 2 + 1.2], c2, false); }
+    act('ayto_mayor', 0, -D / 2 + 5.2, 'Hablar con la alcaldesa');
+    // sala de plenos: escaños en semicírculo a la izquierda
+    for (let k = 0; k < 9; k++) { const a = Math.PI * (.15 + k * .085), x = -9 + Math.cos(a) * 4.5, z = -1 + Math.sin(a) * 4.5 - 4; box([1.1, .75, .6], [x, .38, z], '#6b4a2e', false); }
+    solids.push({ x0: -14, x1: -4.5, z0: -8, z1: 1.2 });
+    act('ayto_pleno', -9, 2.6, 'Asistir al pleno municipal');
+    // atención ciudadana a la derecha
+    box([6, 1.1, .9], [9, .55, 1], '#c9b48a'); box([6.2, .06, 1.1], [9, 1.13, 1], '#fff', false); npc(9, -.4, Math.PI / 2, false);
+    act('ayto_pts', 9, 2.7, 'Atención ciudadana: curso para recuperar puntos del carnet');
+    act('ayto_hist', -4.2, 6.6, 'Leer la historia de Bahía Sol (panel)');
+    plane(3.4, 2.4, [-W / 2 + .17, 2.6, 6], Math.PI / 2, new THREE.MeshBasicMaterial({ map: posterCanvas(['BAHÍA SOL', 'Fundada por', 'pescadores', 'en 1871'], '#f3ead6', '#7a5a1e') }));
+    label('HISTORIA', '#7a5a1e', 2, .4, [-W / 2 + .2, 4.1, 6], Math.PI / 2);
+    picture('portrait', 31, -8, 2.9, -D / 2 + .18, 0, 2.2, 2.6, ['portrait', 'Primer alcalde', 'Anónimo, 1890', 'Retrato del primer alcalde, armador de barcos.']);
+    picture('sea', 44, 8, 2.9, -D / 2 + .18, 0, 2.6, 1.95, ['sea', 'El puerto antiguo', 'Joan Ferrer, 1960', 'Así era el puerto antes de la gran escollera.']);
+    for (const x of [-12, 12]) for (const z of [-8, 7]) cyl(.4, WH, [x, WH / 2, z], '#efe4cc');
+    plant(-W / 2 + 1, D / 2 - 1.4); plant(W / 2 - 1, D / 2 - 1.4);
+  } else if (kind === 'toros') {
+    // museo taurino: carteles de la feria, capotes, traje de luces y taquilla para subir al tendido
+    box([4, 1.1, .9], [9, .55, 4], '#8b1e1e'); box([4.2, .06, 1.1], [9, 1.13, 4], '#f2c200', false); npc(9, 2.8, Math.PI / 2, false);
+    act('toro_ticket', 9, 5.8, 'Comprar entrada ($5) y subir al tendido a ver el espectáculo');
+    const carteles = [['FERIA', 'DE BAHÍA SOL', '1952', 'Seis novillos'], ['CORRIDA', 'DE LA VIRGEN', '1978', 'del Carmen'], ['GRAN', 'FESTIVAL', '1994', 'Plaza de toros'], ['FERIA', 'DE AGOSTO', '2023', 'Bahía Sol']];
+    carteles.forEach((l, i) => { const x = -10 + i * 4.2; plane(2, 2.7, [x, 2.6, -D / 2 + .17], 0, new THREE.MeshBasicMaterial({ map: posterCanvas(l, ['#f6d365', '#ffeedd', '#e8f0ff', '#ffe0e0'][i], '#8b1e1e') })); });
+    act('toro_cartel', -4, -D / 2 + 2.6, 'Ver los carteles antiguos de la feria');
+    // capotes en la pared izquierda
+    for (let k = 0; k < 3; k++) { const z = -5 + k * 4; box([.05, 2, 2.4], [-W / 2 + .2, 2.6, z], k === 1 ? '#c8141e' : '#e85a9b', false); box([.06, 2, .5], [-W / 2 + .22, 2.6, z + .95], '#f2c200', false); }
+    act('toro_capote', -W / 2 + 2.4, -1, 'Mirar los capotes de brega');
+    // traje de luces en una vitrina
+    box([1.6, .3, 1.6], [3, .15, -3], '#3a2614'); box([.5, 1, .3], [3, 1.6, -3], '#d4af37', false); box([.45, .9, .3], [3, .75, -3], '#e84a8a', false); cyl(.16, .3, [3, 2.3, -3], '#111', false); for (const s of [-1, 1]) box([.16, .8, .16], [3 + s * .38, 1.6, -3], '#d4af37', false);
+    box([1.7, 2.6, .05], [3, 1.4, -2.15], '#cfe6f2', false); act('toro_traje', 3, -.8, 'Ver el traje de luces en su vitrina');
+    // capilla pequeña y patio con arena
+    box([3, .02, 3], [-8, .02, 5], '#d8b47a', false); box([1, .9, .5], [-8, .45, 3.6], '#efe4cc'); cyl(.05, .6, [-8, 1.2, 3.6], '#d4af37', false);
+    act('toro_capilla', -8, 6.8, 'Entrar en la capilla de la plaza');
+    npc(-2, 4, Math.PI, false); npc(6, -6, 0, false);
+    label('PLAZA DE TOROS DE BAHÍA SOL', '#8b1e1e', 7, .8, [0, 4.4, -D / 2 + .18], 0);
+  } else if (kind === 'museo') {
+    // salas con tabiques, cuadros con cartela, esculturas sobre peanas y bancos
+    box([.3, 4, 8], [-6, 2, -4], cfg.wall); box([.3, 4, 8], [6, 2, -4], cfg.wall);
+    let a = 0; const put = (x, y, z, ry, w, h) => { const s = ART[a % ART.length]; picture(s[0], 100 + a * 7, x, y, z, ry, w, h, s); a++; };
+    put(-11, 2.6, -D / 2 + .18, 0, 3.4, 2.4); put(0, 2.6, -D / 2 + .18, 0, 3.6, 2.6); put(11, 2.6, -D / 2 + .18, 0, 3.4, 2.4);
+    put(-W / 2 + .18, 2.6, -5, Math.PI / 2, 2.8, 2.1); put(-W / 2 + .18, 2.6, 3, Math.PI / 2, 2.8, 2.1);
+    put(W / 2 - .18, 2.6, -5, -Math.PI / 2, 2.8, 2.1); put(W / 2 - .18, 2.6, 3, -Math.PI / 2, 2.8, 2.1);
+    put(-5.83, 2.4, -4, Math.PI / 2, 2.6, 1.9); put(5.83, 2.4, -4, -Math.PI / 2, 2.6, 1.9); put(-6.17, 2.4, -4, -Math.PI / 2, 2.4, 1.8);
+    // esculturas originales
+    const sculpt = (geo, col, x, z, info) => { box([1.2, 1, 1.2], [x, .5, z], '#f2f0ea'); const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: col, metalness: .6, roughness: .3 })); m.position.set(x, 1.9, z); scene.add(m); extra.push(['spin', m]); act('look', x, z + 2, 'Mirar la escultura «' + info[1] + '»', { look: { x, y: 1.9, z, nx: 0, nz: 1, w: 2 }, info }); };
+    sculpt(new THREE.TorusKnotGeometry(.5, .16, 80, 12), '#c9a24b', -11, 4, ['', 'Nudo marinero', 'Pablo Mena, 2001', 'Bronce pulido: la cuerda de los pescadores de la bahía.']);
+    sculpt(new THREE.IcosahedronGeometry(.75, 0), '#5aa3c9', 11, 4, ['', 'Gota de mar', 'Inés Torres, 2015', 'Acero azul. Cada cara refleja una parte de la sala.']);
+    sculpt(new THREE.TorusGeometry(.6, .2, 12, 30), '#d65a3a', 0, 2, ['', 'Sol naciente', 'Pablo Mena, 1995', 'El anillo de cobre que da nombre a la ciudad.']);
+    for (const x of [-6, 6]) box([3, .45, .8], [x, .25, 6.5], '#3a3a3a');
+    box([4, 1.1, .9], [11, .55, 8.5], '#222'); npc(11, 7.3, Math.PI / 2, false); act('museo_desk', 11, 10, 'Recepción: folleto del museo (entrada gratuita)');
+    npc(-3, 5, Math.PI, false); npc(4, -1, 0, false); npc(-10, -2, Math.PI / 2, false); npc(9, 0, -Math.PI / 2, false);
+    label('SALA 1 · PINTURA DE LA ISLA', '#222', 4.4, .5, [0, 4.6, -D / 2 + .18], 0);
+  }
+  scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  const it = {
+    scene, kind, W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, acts, npcs, spawn: { x: 0, z: D / 2 - 2 }, visit: true, title: cfg.title,
+    collide(o, rad) {
+      o.x = Math.max(-W / 2 + rad + .3, Math.min(W / 2 - rad - .3, o.x)); o.z = Math.max(-D / 2 + rad + .5, Math.min(D / 2 - rad - .1, o.z));
+      for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }
+    },
+    tick(t) { for (const [k, m] of extra) if (k === 'spin') m.rotation.y = t * .4; },
+  };
+  for (const [k, v] of extra) if (k === 'mons') it.mons = v;
+  return it;
+}
