@@ -863,3 +863,6 @@ export function animAnimal(a, ph, amt) {
   if (a.bird) { const s = Math.sin(ph) * amt; a.limbs[0].rotation.x = s; a.limbs[1].rotation.x = -s; return; }
   const s = Math.sin(ph) * amt; a.limbs[0].rotation.z = s; a.limbs[3].rotation.z = s; a.limbs[1].rotation.z = -s; a.limbs[2].rotation.z = -s;
 }
+
+// coche eléctrico de 0 emisiones: el único que puede entrar en los pueblos de las islas (zona de bajas emisiones)
+CAR_SPECS.voltio = { ...CAR_SPECS.hatch, name: 'Voltio (eléctrico)', paint: '#2ec27e', eco: true, phys: { ...CAR_SPECS.hatch.phys, acc: 11, max: 36 } };

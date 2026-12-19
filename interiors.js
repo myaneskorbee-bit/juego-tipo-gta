@@ -391,7 +391,7 @@ export function createVisit(kind) {
   } else if (kind === 'airport') {
     // zona pública: mostradores de facturación con cintas; control de seguridad en medio; zona de embarque con puertas
     for (let k = 0; k < 5; k++) { const x = -16 + k * 4.2; box([3, 1.05, .9], [x, .52, 6.5], '#1d4ed8'); box([3.1, .06, 1], [x, 1.08, 6.5], '#e8eef8', false); box([1.2, .35, 1.6], [x + 1, .2, 5.4], '#2a2d33', false); label('FACTURACIÓN ' + (k + 1), '#1d4ed8', 2.2, .32, [x, 2.4, 6.1], 0); npc(x - .4, 5.6, Math.PI / 2, false); }
-    act('air_checkin', -7.6, 8.3, 'Facturar la maleta y sacar la tarjeta de embarque');
+    act('air_checkin', -7.6, 8.3, 'Facturación: elegir vuelo y billete (básico, económico o VIP)');
     const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 384; extra.push(['bscr', scr]);
     const st = new THREE.CanvasTexture(scr); st.colorSpace = THREE.SRGBColorSpace; plane(7, 2.6, [11, 3.3, 7.6], Math.PI, new THREE.MeshBasicMaterial({ map: st })); extra.push(['bscrT', st]);
     box([7.3, 2.9, .2], [11, 3.3, 7.75], '#111', false); cyl(.15, 2, [11, 1, 7.75], '#555');
@@ -402,7 +402,7 @@ export function createVisit(kind) {
       box([2.4, 1.05, .8], [x + 3.2, .52, -D / 2 + 2], '#2a2d33'); npc(x + 3.2, -D / 2 + 1.3, Math.PI / 2, false);
       for (const z of [-6, -3.5]) { box([5, .45, .7], [x, .25, z], '#3b4a63'); box([5, .6, .1], [x, .75, z + .35], '#3b4a63', false); } }
     npc(-15, -6, -Math.PI / 2, false, true); npc(-4, -3.5, -Math.PI / 2, false, true); npc(6, -6, -Math.PI / 2, false, true); npc(16, -3.5, -Math.PI / 2, false, true); npc(-10, -9, 0, false);
-    act('air_gate', -15 + 3.2, -D / 2 + 3.6, 'Puerta A1: embarcar en el vuelo panorámico ($20)');
+    act('air_gate', -15 + 3.2, -D / 2 + 3.6, 'Puertas de embarque: enseña tu tarjeta y sube al avión');
     // tienda libre de impuestos y cafetería
     box([6, 1.2, 3], [W / 2 - 4, .6, -2], '#c9a24b'); label('TIENDA LIBRE DE IMPUESTOS', '#c9a24b', 4.5, .5, [W / 2 - .2, 3, -2], -Math.PI / 2); act('air_shop', W / 2 - 4, .4, 'Mirar la tienda libre de impuestos');
     box([5, 1.1, 1.2], [-W / 2 + 4, .55, -3], '#7a5a3a'); npc(-W / 2 + 4, -4.2, Math.PI / 2, false); act('air_cafe', -W / 2 + 4, -1.2, 'Cafetería: tomar algo antes de volar ($2)');
