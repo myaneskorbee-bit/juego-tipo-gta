@@ -249,6 +249,7 @@ export function createVisit(kind) {
     gym: { W: 36, D: 24, floor: '#5a5f66', tile: '#535860', wall: '#eef3f6', bg: '#101418', title: 'POLIDEPORTIVO · GIMNASIO Y PISCINA CUBIERTA', tc: '#e85d04' },
     airport: { W: 44, D: 28, floor: '#d9dde2', tile: '#cdd2d8', wall: '#f2f5f8', bg: '#0f1620', title: 'AEROPUERTO INTERNACIONAL DE BAHÍA SOL', tc: '#1d4ed8' },
     tv: { W: 40, D: 26, floor: '#2a2e36', tile: '#30353e', wall: '#1d2230', bg: '#0b0e14', title: 'TV BAHÍA SOL · CENTRO DE PRODUCCIÓN Y RADIO', tc: '#c8102e' },
+    castle: { W: 34, D: 26, floor: '#8c8173', tile: '#7d7366', wall: '#b8ad98', bg: '#120e0a', title: 'CASTILLO DEL PICO DEL SOL · SALÓN DEL TRONO', tc: '#7a1f2b' },
     museo: { W: 34, D: 24, floor: '#d8d2c8', tile: '#cfc8bc', wall: '#fbfaf6', bg: '#16161a', title: 'MUSEO DE ARTE DE BAHÍA SOL', tc: '#222' },
   }[kind];
   const { W, D } = cfg, WH = 5.2;
@@ -439,6 +440,41 @@ export function createVisit(kind) {
     box([4, 1.1, 1], [-2, .55, 8.5], '#c8102e'); npc(-2, 7.4, Math.PI / 2, false); act('tv_info', -2, 10, 'Recepción: visita guiada de TV Bahía Sol');
     npc(-14, 6, 0, false); npc(14, 8, Math.PI, false);
     extra.push(['tvScr', scr]);
+  } else if (kind === 'castle') {
+    // salón del trono: alfombra roja, estrado con el trono, columnas, estandartes, mesa de banquete y armaduras
+    P.push(part(new THREE.PlaneGeometry(3.2, 19), '#9b1b2a', { p: [0, .012, -.5], r: [-Math.PI / 2, 0, 0] }));
+    for (const x of [-1.7, 1.7]) P.push(part(new THREE.PlaneGeometry(.22, 19), '#d4af37', { p: [x, .014, -.5], r: [-Math.PI / 2, 0, 0] }));
+    box([10, .3, 5.4], [0, .15, -D / 2 + 2.7], '#a3977f'); box([7.4, .3, 4.2], [0, .45, -D / 2 + 2.2], '#b3a78f');
+    // trono
+    const tz = -D / 2 + 3.2; box([1.5, .55, 1.3], [0, .875, tz], '#d4af37'); box([1.32, .1, 1.12], [0, 1.2, tz], '#9b1b2a', false);
+    box([1.7, 3, .3], [0, 2.1, tz - .7], '#d4af37', false); box([1.2, 2.2, .06], [0, 2.1, tz - .53], '#9b1b2a', false);
+    for (const s of [-1, 1]) { box([.22, .55, 1.2], [s * .8, 1.38, tz], '#d4af37', false); P.push(part(new THREE.SphereGeometry(.16, 10, 8), '#f2d24a', { p: [s * .7, 3.75, tz - .7] })); }
+    P.push(part(new THREE.SphereGeometry(.24, 12, 8), '#f2d24a', { p: [0, 3.85, tz - .7] }));
+    npc(2.4, tz + .3, Math.PI / 2, 'king'); npc(-4.4, tz + 1.4, Math.PI / 2, 'guard'); npc(4.4, tz + 1.4, Math.PI / 2, 'guard');
+    npc(-2.6, D / 2 - 2.6, -Math.PI / 2, 'guard'); npc(2.6, D / 2 - 2.6, -Math.PI / 2, 'guard');
+    act('cas_throne', 0, tz + 2.2, 'Sentarte en el trono del rey', { seat: { x: 0, y: .32, z: tz + .05 } });
+    act('cas_king', 2.4, tz + 2.3, 'Hablar con el rey del Pico del Sol');
+    // columnas y estandartes
+    for (const z of [-6, -1, 4]) for (const x of [-5, 5]) { cyl(.55, WH, [x, WH / 2, z], '#cfc4ad'); box([1.4, .4, 1.4], [x, .2, z], '#a3977f', false); box([1.3, .3, 1.3], [x, WH - .15, z], '#a3977f', false); }
+    for (const x of [-9, -4.5, 4.5, 9]) { box([1.6, 3.4, .06], [x, 3.1, -D / 2 + .2], '#8b1e1e', false); P.push(part(new THREE.CylinderGeometry(.45, .45, .07, 16), '#f2c200', { p: [x, 3.3, -D / 2 + .26], r: [Math.PI / 2, 0, 0] })); box([1.6, .2, .08], [x, 1.45, -D / 2 + .22], '#f2c200', false); }
+    for (const z of [-7, 1, 8]) for (const s of [-1, 1]) { box([.12, .6, .12], [s * (W / 2 - .25), 2.8, z], '#3a2a1a', false); P.push(part(new THREE.SphereGeometry(.18, 8, 6), '#ffb347', { p: [s * (W / 2 - .35), 3.2, z] })); }
+    P.push(part(new THREE.TorusGeometry(1.6, .07, 6, 24), '#3a2a1a', { p: [0, 4.6, -1], r: [Math.PI / 2, 0, 0] }));
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; P.push(part(new THREE.SphereGeometry(.12, 6, 5), '#ffd27a', { p: [Math.cos(a) * 1.6, 4.75, -1 + Math.sin(a) * 1.6] })); }
+    // chimenea y mesa de banquete (izquierda)
+    box([.8, 3, 4], [-W / 2 + .5, 1.5, -6], '#7d7366'); box([.3, 1.2, 2.4], [-W / 2 + .95, .6, -6], '#1d1410', false); box([.3, .5, 1.6], [-W / 2 + 1.05, .3, -6], '#ff7a1f', false);
+    box([2.2, .8, 10], [-11, .4, 3], '#6b4a2e'); box([2.4, .08, 10.2], [-11, .82, 3], '#7a5434', false);
+    for (const s of [-1, 1]) box([.5, .45, 9.4], [-11 + s * 1.6, .23, 3], '#5a3a20');
+    for (let k = 0; k < 6; k++) { const z = -1 + k * 1.6; for (const s of [-1, 1]) P.push(part(new THREE.CylinderGeometry(.22, .2, .04, 12), '#e9e4d8', { p: [-11 + s * .6, .88, z] })); }
+    P.push(part(new THREE.SphereGeometry(.35, 10, 8), '#b5651d', { p: [-11, 1.05, 3] }));
+    for (const z of [-.5, 6.5]) P.push(part(new THREE.CylinderGeometry(.06, .06, .5, 8), '#f2c200', { p: [-11, 1.1, z] }));
+    act('cas_table', -8.6, 3, 'Banquete: sentarte a comer en la mesa del rey');
+    npc(-12.6, 1, 0, false, true); npc(-12.6, 5, 0, false, true); npc(-9.4, 3, Math.PI, false, true);
+    // armaduras (derecha)
+    for (const z of [-6, -2.5, 1]) { box([.8, .25, .8], [12.5, .12, z], '#5a5a5a'); box([.7, 1.3, .45], [12.5, 1.3, z], '#a9b0b8', false); box([.22, .9, .22], [12.3, .55, z], '#8a9098', false); box([.22, .9, .22], [12.7, .55, z], '#8a9098', false); P.push(part(new THREE.SphereGeometry(.26, 10, 8), '#a9b0b8', { p: [12.5, 2.2, z] })); box([.06, 2.6, .06], [12.0, 1.3, z + .35], '#6b4a2e', false); }
+    act('cas_armor', 10.2, -2.5, 'Mirar las armaduras de los caballeros');
+    act('cas_hist', 6, D / 2 - 2, 'Leer la historia del castillo');
+    act('cas_tower', -6, D / 2 - 2, 'Subir a lo alto de la torre del homenaje');
+    label('SALÓN DEL TRONO', '#7a1f2b', 4.4, .6, [0, 4.6, -D / 2 + .2], 0);
   } else if (kind === 'museo') {
     // salas con tabiques, cuadros con cartela, esculturas sobre peanas y bancos
     box([.3, 4, 8], [-6, 2, -4], cfg.wall); box([.3, 4, 8], [6, 2, -4], cfg.wall);
