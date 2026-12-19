@@ -62,6 +62,7 @@ local function building(parent: Instance, x: number, z: number, y: number, w: nu
 	local cols = { rgb(232, 226, 214), rgb(205, 214, 222), rgb(240, 214, 196), rgb(186, 196, 210), rgb(250, 240, 220), rgb(214, 190, 170), rgb(245, 245, 240), rgb(222, 200, 160) }
 	local m = Instance.new("Model")
 	m.Name = "Edificio"
+	m:SetAttribute("Parcela", "Portal " .. (#World.doors + 1))
 	m.Parent = parent
 	local style = if h > 90 then "torre" elseif h > 40 then "residencial" else "clasico"
 	local wallC = if style == "torre" then rgb(60, 70, 84) else cols[math.random(#cols)]
@@ -164,6 +165,7 @@ end
 local function hall(parent: Instance, cx: number, cz: number, y: number, w: number, d: number, h: number, col: Color3, title: string, tcol: Color3, doorW: number): Model
 	local m = Instance.new("Model")
 	m.Name = title
+	m:SetAttribute("Parcela", title)
 	m.Parent = parent
 	local t = 1.2
 	B.part(m, Vector3.new(w, h, t), CFrame.new(cx, y + h / 2, cz - d / 2), col, Enum.Material.Concrete)
@@ -186,6 +188,44 @@ local function hall(parent: Instance, cx: number, cz: number, y: number, w: numb
 	B.sign(sg, Enum.NormalId.Back, title, tcol, rgb(255, 255, 255))
 	local _ = roof
 	return m
+end
+
+-- muebles de interior (van en una carpeta "Interior" dentro del edificio: se conservan si cambias la fachada)
+local function interior(m: Model): Folder
+	local f = m:FindFirstChild("Interior") :: Folder?
+	if f then
+		return f
+	end
+	local nf = Instance.new("Folder")
+	nf.Name = "Interior"
+	nf.Parent = m
+	return nf
+end
+local function chair(parent: Instance, cf: CFrame, col: Color3)
+	local s = Instance.new("Seat")
+	s.Anchored = true
+	s.Size = Vector3.new(2, 0.4, 2)
+	s.CFrame = cf * CFrame.new(0, 1.6, 0)
+	s.Color = col
+	s.Parent = parent
+	B.part(parent, Vector3.new(2, 2, 0.3), cf * CFrame.new(0, 2.6, 1), col, Enum.Material.Fabric)
+	B.part(parent, Vector3.new(0.3, 1.4, 0.3), cf * CFrame.new(0, 0.7, 0), rgb(60, 60, 66), Enum.Material.Metal)
+end
+local function promptOn(part: BasePart, action: string, object: string, f: (Player) -> ())
+	local pp = Instance.new("ProximityPrompt")
+	pp.ActionText = action
+	pp.ObjectText = object
+	pp.HoldDuration = 0.3
+	pp.MaxActivationDistance = 10
+	pp.RequiresLineOfSight = false
+	pp.Parent = part
+	pp.Triggered:Connect(f)
+end
+World.say = nil :: ((Player, string) -> ())?
+local function say(plr: Player, t: string)
+	if World.say then
+		World.say(plr, t)
+	end
 end
 
 -- quiosco para cambiar de trabajo
@@ -307,13 +347,33 @@ function World.build()
 				local wa = B.part(folder, Vector3.new(0.4, 15, 15), CFrame.new(bx, y + 3.1, bz + 18) * CFrame.Angles(0, 0, math.pi / 2), rgb(80, 170, 230), Enum.Material.Glass)
 				wa.Shape = Enum.PartType.Cylinder
 				wa.Transparency = 0.2
-				local ay = B.part(folder, Vector3.new(50, 26, 24), CFrame.new(bx, y + 13, bz - 22), rgb(240, 226, 196), Enum.Material.Sandstone)
-				B.part(folder, Vector3.new(10, 26, 10), CFrame.new(bx, y + 39, bz - 22), rgb(230, 214, 180), Enum.Material.Sandstone)
+				local ay = hall(folder, bx, bz - 22, y, 50, 24, 26, rgb(240, 226, 196), "AYUNTAMIENTO", rgb(122, 90, 30), 10)
+				B.part(ay, Vector3.new(10, 26, 10), CFrame.new(bx, y + 39, bz - 22), rgb(230, 214, 180), Enum.Material.Sandstone)
+				local ina = interior(ay)
+				-- atención ciudadana, sala de plenos y despacho de la alcaldía
+				B.part(ina, Vector3.new(2.4, 3.6, 10), CFrame.new(bx - 20, y + 1.8, bz - 20), rgb(140, 100, 60), Enum.Material.Wood)
+				local ac = B.part(ina, Vector3.new(10, 1.4, 0.2), CFrame.new(bx, y + 9, bz - 33.2), rgb(122, 90, 30), Enum.Material.SmoothPlastic)
+				B.sign(ac, Enum.NormalId.Back, "ATENCIÓN CIUDADANA", rgb(122, 90, 30), rgb(255, 255, 255))
+				promptOn(ac, "Empadronarse", "Ayuntamiento de Bahía Sol", function(plr)
+					plr:SetAttribute("Empadronado", true)
+					say(plr, "🏛️ ¡Ya estás empadronado en Bahía Sol! Bienvenido/a, vecino/a")
+				end)
+				for r = 0, 2 do
+					for c = -3, 3 do
+						chair(ina, CFrame.new(bx + c * 3, y, bz - 20 - r * 3), rgb(140, 30, 40))
+					end
+				end
+				B.part(ina, Vector3.new(20, 1, 4), CFrame.new(bx, y + 0.5, bz - 28), rgb(120, 90, 50), Enum.Material.Wood)
+				B.part(ina, Vector3.new(14, 3, 2), CFrame.new(bx, y + 2.5, bz - 29), rgb(90, 60, 35), Enum.Material.Wood)
+				local flag = B.part(ina, Vector3.new(0.3, 10, 0.3), CFrame.new(bx + 9, y + 5, bz - 30), rgb(200, 180, 60), Enum.Material.Metal)
+				B.part(ina, Vector3.new(0.1, 3, 5), CFrame.new(bx + 9, y + 8.5, bz - 27.5), rgb(200, 16, 46), Enum.Material.Fabric)
+				local _f = flag
 				local clock = B.part(folder, Vector3.new(7, 7, 0.4), CFrame.new(bx, y + 46, bz - 16.8), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
 				B.sign(clock, Enum.NormalId.Front, "🕐", rgb(255, 255, 255), rgb(20, 20, 20))
 				local sg = B.part(folder, Vector3.new(30, 4, 0.4), CFrame.new(bx, y + 22, bz - 9.8), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
 				B.sign(sg, Enum.NormalId.Back, "AYUNTAMIENTO", rgb(122, 90, 30), rgb(255, 255, 255))
 				ay.Name = "Ayuntamiento"
+				ay:SetAttribute("Parcela", "Ayuntamiento")
 				-- gran cartel con el logo junto a la plaza
 				B.part(folder, Vector3.new(1, 22, 1), CFrame.new(bx - 38, y + 11, bz + 30), rgb(60, 64, 70), Enum.Material.Metal)
 				local bb = B.part(folder, Vector3.new(1, 20, 25), CFrame.new(bx - 38, y + 26, bz + 30), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
@@ -370,7 +430,50 @@ function World.build()
 				table.insert(World.spots.vehicles, { kind = "fire", cf = CFrame.new(bx + 8, y + 2.6, bz + 4) })
 			elseif i == 2 and j == 0 then
 				-- Banco del Sol: columnas, mostrador y cámara acorazada
-				hall(folder, bx, bz, y, 60, 44, 26, rgb(244, 236, 214), "BANCO DEL SOL", rgb(20, 110, 70), 10)
+				local bank = hall(folder, bx, bz, y, 60, 44, 26, rgb(244, 236, 214), "BANCO DEL SOL", rgb(20, 110, 70), 10)
+				local inb = interior(bank)
+				-- ventanillas con cristal y cajeros, cola con postes, sala de espera, despacho y cajeros automáticos
+				for k = -1, 1 do
+					local wx = bx + k * 11
+					B.part(inb, Vector3.new(9, 0.3, 3.4), CFrame.new(wx, y + 4.1, bz + 2), rgb(230, 225, 215), Enum.Material.Marble)
+					local gl = B.part(inb, Vector3.new(9, 5, 0.2), CFrame.new(wx, y + 6.7, bz + 3.4), rgb(200, 230, 240), Enum.Material.Glass)
+					gl.Transparency = 0.6
+					local num = B.part(inb, Vector3.new(3, 1.2, 0.2), CFrame.new(wx, y + 9.8, bz + 3.4), rgb(20, 110, 70), Enum.Material.SmoothPlastic)
+					B.sign(num, Enum.NormalId.Back, "VENTANILLA " .. (k + 2), rgb(20, 110, 70), rgb(255, 255, 255))
+					local scr = B.part(inb, Vector3.new(2.2, 1.6, 0.2), CFrame.new(wx - 2, y + 5.2, bz + 1), rgb(20, 24, 30), Enum.Material.SmoothPlastic)
+					local _ = scr
+					chair(inb, CFrame.new(wx, y, bz - 2) * CFrame.Angles(0, math.pi, 0), rgb(40, 40, 46))
+				end
+				for k = 0, 5 do
+					B.part(inb, Vector3.new(0.4, 3.4, 0.4), CFrame.new(bx - 12 + k * 5, y + 1.7, bz + 10), rgb(200, 170, 60), Enum.Material.Metal)
+				end
+				local rope = B.part(inb, Vector3.new(25, 0.3, 0.3), CFrame.new(bx + 0.5, y + 3, bz + 10), rgb(150, 20, 40), Enum.Material.Fabric)
+				local _r = rope
+				for k = 0, 4 do
+					chair(inb, CFrame.new(bx - 26, y, bz + 2 + k * 3) * CFrame.Angles(0, -math.pi / 2, 0), rgb(20, 110, 70))
+				end
+				local turn = B.part(inb, Vector3.new(2, 4, 1), CFrame.new(bx + 14, y + 2, bz + 16), rgb(230, 230, 230), Enum.Material.SmoothPlastic)
+				B.sign(turn, Enum.NormalId.Back, "🎫 TURNO", rgb(230, 230, 230), rgb(20, 110, 70))
+				promptOn(turn, "Coger número", "Banco del Sol", function(plr)
+					say(plr, "🎫 Tu número es el " .. math.random(10, 99) .. ". Espera a que te llamen en la pantalla")
+				end)
+				-- despacho del director
+				B.part(inb, Vector3.new(0.6, 12, 14), CFrame.new(bx + 20, y + 6, bz - 13), rgb(220, 214, 200), Enum.Material.Plaster)
+				B.part(inb, Vector3.new(6, 3, 3), CFrame.new(bx + 25, y + 1.5, bz - 13), rgb(90, 60, 35), Enum.Material.Wood)
+				chair(inb, CFrame.new(bx + 27, y, bz - 13) * CFrame.Angles(0, -math.pi / 2, 0), rgb(30, 30, 30))
+				local dn = B.part(inb, Vector3.new(0.2, 1.2, 5), CFrame.new(bx + 19.6, y + 9, bz - 13), rgb(20, 110, 70), Enum.Material.SmoothPlastic)
+				B.sign(dn, Enum.NormalId.Left, "DIRECCIÓN", rgb(20, 110, 70), rgb(255, 255, 255))
+				-- cajeros automáticos en la fachada
+				for k = -1, 1, 2 do
+					local atm = B.part(inb, Vector3.new(3, 5, 1.4), CFrame.new(bx + k * 20, y + 2.5, bz + 22.8), rgb(60, 66, 74), Enum.Material.Metal)
+					local sc2 = B.part(inb, Vector3.new(1.8, 1.2, 0.1), CFrame.new(bx + k * 20, y + 3.6, bz + 23.55), rgb(40, 120, 200), Enum.Material.Neon)
+					B.sign(sc2, Enum.NormalId.Back, "CAJERO", rgb(40, 120, 200), rgb(255, 255, 255))
+					promptOn(atm, "Consultar saldo", "Cajero automático", function(plr)
+						local ls = plr:FindFirstChild("leaderstats")
+						local mo = ls and ls:FindFirstChild("Dinero") :: IntValue?
+						say(plr, "🏧 Saldo disponible: $" .. (if mo then mo.Value else 0))
+					end)
+				end
 				for k = -2, 2 do
 					local col = B.part(folder, Vector3.new(24, 2.4, 2.4), CFrame.new(bx + k * 11, y + 12, bz + 26) * CFrame.Angles(0, 0, math.pi / 2), rgb(250, 246, 236), Enum.Material.Marble)
 					col.Shape = Enum.PartType.Cylinder

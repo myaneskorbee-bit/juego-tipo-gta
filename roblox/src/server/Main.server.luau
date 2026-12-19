@@ -18,6 +18,7 @@ local Exam = require(script.Parent:WaitForChild("Exam"))
 local Shop = require(script.Parent:WaitForChild("Shop"))
 local Town = require(script.Parent:WaitForChild("Town"))
 local Police = require(script.Parent:WaitForChild("Police"))
+local Custom = require(script.Parent:WaitForChild("Custom"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local B = require(script.Parent:WaitForChild("Build"))
 
@@ -35,6 +36,9 @@ Jobs.build()
 Police.build(World)
 Police.arrest = Jobs.npcArrest
 Shop.build()
+World.say = Jobs.say
+-- tus edificios reales (ServerStorage/EdificiosReales) sustituyen a las fachadas generadas
+Custom.buildings()
 Jobs.access = Shop.access
 
 -- viaje rápido: junta todos los destinos
@@ -159,6 +163,23 @@ local function setup(plr: Player)
 	if plr:FindFirstChild("leaderstats") then
 		return
 	end
+	-- las personas van en su propio grupo de colisión: los coches no las lanzan por los aires
+	local function group(ch: Model)
+		for _, d in ch:GetDescendants() do
+			if d:IsA("BasePart") then
+				d.CollisionGroup = "Personaje"
+			end
+		end
+		ch.DescendantAdded:Connect(function(d)
+			if d:IsA("BasePart") then
+				d.CollisionGroup = "Personaje"
+			end
+		end)
+	end
+	plr.CharacterAdded:Connect(group)
+	if plr.Character then
+		group(plr.Character)
+	end
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
 	ls.Parent = plr
@@ -242,7 +263,20 @@ end
 local wasNight: boolean? = nil
 local tvT, tvI, ptsT, drivers = 0, 1, 0, {} :: { { plr: Player, pos: Vector3 } }
 RunService.Heartbeat:Connect(function(dt)
+	local before = Lighting.ClockTime
 	Lighting.ClockTime = (Lighting.ClockTime + dt * 24 / (Config.DAY_MINUTES * 60)) % 24
+	-- nuevo día: quien tenga deuda recibe la ayuda diaria, que la paga y le deja $25 en positivo
+	if Lighting.ClockTime < before then
+		for _, p in Players:GetPlayers() do
+			local ls = p:FindFirstChild("leaderstats")
+			local m = ls and ls:FindFirstChild("Dinero") :: IntValue?
+			if m and m.Value < 0 then
+				local debt = -m.Value
+				m.Value = 25
+				Jobs.say(p, "🌅 Nuevo día: la ayuda diaria cubre tu deuda de $" .. debt .. " y te deja $25")
+			end
+		end
+	end
 	local night = Lighting.ClockTime < 6.5 or Lighting.ClockTime > 19.5
 	if night ~= wasNight then
 		wasNight = night

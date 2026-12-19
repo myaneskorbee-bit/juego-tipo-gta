@@ -154,6 +154,17 @@ task.spawn(function()
 	upd()
 end)
 
+-- ---------------- música de fondo (original de Bahía Sol) ----------------
+if Config.SOUNDS.theme ~= "" then
+	local theme = Instance.new("Sound")
+	theme.Name = "MusicaBahiaSol"
+	theme.SoundId = Config.SOUNDS.theme
+	theme.Looped = true
+	theme.Volume = 0.18
+	theme.Parent = SoundService
+	theme:Play()
+end
+
 -- ---------------- megafonía del tren ----------------
 local ann = label(gui, "", UDim2.new(0.5, -300, 0, 84), UDim2.new(0, 600, 0, 60))
 ann.Visible = false
@@ -166,7 +177,20 @@ annEv.OnClientEvent:Connect(function(kind: string, st: string, line: string, tra
 	if not hrp or (hrp.Position - pos).Magnitude > 260 then
 		return
 	end
-	sfx(Config.SOUNDS.chime, 0.7)
+	sfx(Config.PA.timbre_megafonia or Config.SOUNDS.chime, 0.7)
+	-- voz grabada de la estación (si has subido los audios y puesto sus ids en Config.PA)
+	local slug = string.lower(st)
+	for a, b in pairs({ ["á"] = "a", ["é"] = "e", ["í"] = "i", ["ó"] = "o", ["ú"] = "u", ["ñ"] = "n", ["Á"] = "a", ["É"] = "e" }) do
+		slug = string.gsub(slug, a, b)
+	end
+	slug = string.gsub(string.gsub(slug, "[^%w]+", "_"), "^_+", "")
+	local key = (if string.sub(line, 1, 1) == "M" then "metro_" else "tren_") .. (if kind == "arrive" then "llegada_" else "salida_") .. slug
+	local voice = Config.PA[key]
+	if voice then
+		task.delay(1.6, function()
+			sfx(voice, 1)
+		end)
+	end
 	if kind == "arrive" then
 		ann.Text = "📢 " .. line .. " · Vía " .. track .. " · Estación " .. st .. ". Bienvenidos.  🇬🇧 Station " .. st .. ". Welcome."
 	else
@@ -185,6 +209,13 @@ dash.Position = UDim2.new(0.5, -230, 1, -158)
 dash.Size = UDim2.new(0, 460, 0, 96)
 dash.Visible = false
 dash.Parent = gui
+-- cuadro de mandos compacto (70 %) y se puede ocultar con la tecla N
+local dashScale = Instance.new("UIScale")
+dashScale.Scale = 0.7
+dashScale.Parent = dash
+dash.AnchorPoint = Vector2.new(0.5, 1)
+dash.Position = UDim2.new(0.5, 0, 1, -8)
+local dashHidden = false
 corner(dash, 14)
 local spd = label(dash, "0", UDim2.new(0.5, -55, 0, 6), UDim2.new(0, 110, 0, 46), Color3.fromRGB(12, 14, 20))
 local kmh = label(dash, "km/h", UDim2.new(0.5, -30, 0, 50), UDim2.new(0, 60, 0, 16), Color3.fromRGB(12, 14, 20), Color3.fromRGB(180, 180, 190))
@@ -1024,6 +1055,9 @@ UIS.InputBegan:Connect(function(i, gp)
 		else
 			openMenu("ayuda")
 		end
+	elseif k == Enum.KeyCode.N then
+		dashHidden = not dashHidden
+		toast(if dashHidden then "Cuadro de mandos oculto (N para verlo)" else "Cuadro de mandos visible")
 	elseif k == Enum.KeyCode.V then
 		camI = camI % #camModes + 1
 		applyCam()
@@ -1172,7 +1206,7 @@ RunService.RenderStepped:Connect(function(dt)
 			toast("Estás conduciendo: " .. tostring(tipo))
 		end
 		seatNow = s
-		dash.Visible = true
+		dash.Visible = not dashHidden
 		vbtn.Visible = true
 		local v = s.AssemblyLinearVelocity
 		local sp = math.floor(Vector3.new(v.X, 0, v.Z).Magnitude * Config.KMH)

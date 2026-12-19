@@ -6,11 +6,15 @@ local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local B = require(script.Parent:WaitForChild("Build"))
 local rgb = B.rgb
 
-local Rail = {}
+local Out = {}
 
-local R = Config.RAIL_R
-local TRK = { R + Config.TRACK_OFF, R - Config.TRACK_OFF } -- vía 1 (fuera) y vía 2 (dentro)
-local FY = Config.FLOOR_Y
+-- una red de tren en anillo (cercanías en superficie o metro bajo tierra), con sus estaciones, trenes y paneles
+local function make(cfg: any)
+local Rail = {}
+local R = cfg.R
+local TRK = { R + cfg.off, R - cfg.off } -- vía 1 (fuera) y vía 2 (dentro)
+local FY = cfg.FY
+local GY = cfg.GY -- suelo bajo los andenes
 local CAR_L, GAP, NCAR = 40, 1, 4
 local TRAIN_L = NCAR * (CAR_L + GAP)
 local PLAT_L = TRAIN_L + 16
@@ -76,13 +80,35 @@ local function buildTrack(folder: Instance)
 			local p1 = Vector3.new(math.cos(a1) * r, 0, math.sin(a1) * r)
 			local mid, len = (p0 + p1) / 2, (p1 - p0).Magnitude + 0.3
 			local cf = CFrame.lookAt(mid, p1)
-			B.part(folder, Vector3.new(10, 1, len), cf + Vector3.new(0, 4.6, 0), rgb(120, 112, 100), Enum.Material.Slate)
-			B.part(folder, Vector3.new(7, 0.3, 1.2), cf + Vector3.new(0, 5.2, 0), rgb(92, 70, 52), Enum.Material.Wood)
+			B.part(folder, Vector3.new(10, 1, len), cf + Vector3.new(0, FY - 1.9, 0), rgb(120, 112, 100), Enum.Material.Slate)
+			B.part(folder, Vector3.new(7, 0.3, 1.2), cf + Vector3.new(0, FY - 1.3, 0), rgb(92, 70, 52), Enum.Material.Wood)
 			for _, x in { -2.5, 2.5 } do
-				B.part(folder, Vector3.new(0.4, 0.5, len), cf * CFrame.new(x, 0, 0) + Vector3.new(0, 5.5, 0), rgb(150, 155, 162), Enum.Material.Metal)
+				B.part(folder, Vector3.new(0.4, 0.5, len), cf * CFrame.new(x, 0, 0) + Vector3.new(0, FY - 1, 0), rgb(150, 155, 162), Enum.Material.Metal)
 			end
 		end
 		local _ = k
+	end
+	-- metro: túnel cerrado (suelo, paredes, techo y luces) a lo largo de todo el anillo
+	if cfg.tunnel then
+		for i = 0, N - 1, 2 do
+			local a0, a1 = i / N * math.pi * 2, (i + 2) / N * math.pi * 2
+			local p0 = Vector3.new(math.cos(a0) * R, 0, math.sin(a0) * R)
+			local p1 = Vector3.new(math.cos(a1) * R, 0, math.sin(a1) * R)
+			local mid, len = (p0 + p1) / 2, (p1 - p0).Magnitude + 0.5
+			local cf = CFrame.lookAt(mid, p1)
+			B.part(folder, Vector3.new(64, 2, len), cf + Vector3.new(0, FY - 3.4, 0), rgb(70, 70, 74), Enum.Material.Concrete)
+			B.part(folder, Vector3.new(64, 2, len), cf + Vector3.new(0, FY + 15, 0), rgb(90, 90, 96), Enum.Material.Concrete)
+			for _, x in { -32, 32 } do
+				B.part(folder, Vector3.new(2, 20, len), cf * CFrame.new(x, 0, 0) + Vector3.new(0, FY + 5.6, 0), rgb(150, 150, 156), Enum.Material.Concrete)
+			end
+			if i % 8 == 0 then
+				local lp = B.part(folder, Vector3.new(1, 0.4, 4), cf + Vector3.new(0, FY + 13.8, 0), rgb(255, 250, 230), Enum.Material.Neon)
+				local l = Instance.new("PointLight")
+				l.Range = 40
+				l.Brightness = 1.4
+				l.Parent = lp
+			end
+		end
 	end
 end
 
@@ -112,7 +138,7 @@ local function buildStation(folder: Instance, name: string, a: number, idx: numb
 		local e0 = r + side * 5.5 -- borde del andén (el tren mide 10 de ancho: queda medio stud libre)
 		local e1 = r + side * 19.5
 		local lo, hi = math.min(e0, e1), math.max(e0, e1)
-		arcBox(st, sc, PLAT_L / 2, lo, hi, 4, FY + 0.5, rgb(210, 206, 198), Enum.Material.Concrete)
+		arcBox(st, sc, PLAT_L / 2, lo, hi, GY, FY + 0.5, rgb(210, 206, 198), Enum.Material.Concrete)
 		-- borde blanco y línea amarilla
 		arcBox(st, sc, PLAT_L / 2, math.min(e0, e0 + side * 0.6), math.max(e0, e0 + side * 0.6), FY + 0.5, FY + 0.56, WHITE, Enum.Material.SmoothPlastic)
 		arcBox(st, sc, PLAT_L / 2, math.min(e0 + side * 1.4, e0 + side * 1.9), math.max(e0 + side * 1.4, e0 + side * 1.9), FY + 0.5, FY + 0.58, rgb(255, 210, 0), Enum.Material.Neon)
@@ -152,7 +178,7 @@ local function buildStation(folder: Instance, name: string, a: number, idx: numb
 				board(st, CFrame.lookAt(posb, posb + tb), idx, k, name)
 			end
 			local qe = p.Unit * (e1 + side * 6)
-			local pose = Vector3.new(qe.X, 8, qe.Z)
+			local pose = Vector3.new(qe.X, GY + 4, qe.Z)
 			board(st, CFrame.lookAt(pose, pose + t), idx, k, name)
 		end
 		-- señales del andén: número de vía grande, líneas que paran, aviso de no cruzar y salida
@@ -166,7 +192,7 @@ local function buildStation(folder: Instance, name: string, a: number, idx: numb
 				B.sign(via, Enum.NormalId.Right, tostring(k), rgb(16, 60, 130), WHITE)
 				local ln = B.part(st, Vector3.new(0.4, 1.6, 8), CFrame.lookAt(posv, posv + tv) * CFrame.new(0, -2.6, 0), WHITE, Enum.Material.SmoothPlastic)
 				local ids = {}
-				for _, L in Config.LINES do
+				for _, L in cfg.lines do
 					table.insert(ids, L.id)
 				end
 				B.sign(ln, Enum.NormalId.Left, table.concat(ids, " · "), WHITE, rgb(16, 60, 130))
@@ -186,17 +212,17 @@ local function buildStation(folder: Instance, name: string, a: number, idx: numb
 			B.sign(exit, Enum.NormalId.Right, "🚪 SALIDA · CALLE", rgb(20, 140, 60), WHITE)
 			-- tótem de entrada desde la calle
 			local qt = pw.Unit * (e1 + side * 10)
-			local post = Vector3.new(qt.X, 4 + 7, qt.Z)
+			local post = Vector3.new(qt.X, GY + 7, qt.Z)
 			local tot = B.part(st, Vector3.new(1.2, 14, 4), CFrame.lookAt(post, post + tw), RED, Enum.Material.SmoothPlastic)
-			B.sign(tot, Enum.NormalId.Left, "CERCANÍAS · " .. name, RED, WHITE)
-			B.sign(tot, Enum.NormalId.Right, "CERCANÍAS · " .. name, RED, WHITE)
+			B.sign(tot, Enum.NormalId.Left, cfg.brand .. " · " .. name, RED, WHITE)
+			B.sign(tot, Enum.NormalId.Right, cfg.brand .. " · " .. name, RED, WHITE)
 			local cap = B.part(st, Vector3.new(4.5, 4.5, 4.5), CFrame.new(post + Vector3.new(0, 9.4, 0)), WHITE, Enum.Material.SmoothPlastic)
 			for _, f in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
 				B.sign(cap, f, "BAHÍA SOL", WHITE, RED, true)
 			end
 		end
 		-- escalón de acceso por la parte de atrás (nunca por el lado de la vía)
-		arcBox(st, sc, PLAT_L / 2, math.min(e1, e1 + side * 3), math.max(e1, e1 + side * 3), 4, 5.75, rgb(190, 186, 178), Enum.Material.Concrete)
+		arcBox(st, sc, PLAT_L / 2, math.min(e1, e1 + side * 3), math.max(e1, e1 + side * 3), GY, GY + 1.75, rgb(190, 186, 178), Enum.Material.Concrete)
 	end
 end
 
@@ -413,7 +439,7 @@ local function eta(tr: TrainT, i: number): number
 		end
 	end
 	local wait = if tr.state == "stop" then math.max(0, tr.t) else 0
-	return wait + d / 50 + stops * 20 + 3
+	return wait + d / 65 + stops * 17 + 3
 end
 
 local function fmt(sec: number): string
@@ -455,7 +481,7 @@ end
 local function step(tr: TrainT, dt: number)
 	if tr.state == "stop" then
 		tr.t -= dt
-		local open = if tr.t > 3.5 and tr.t < 13 then 1 else 0
+		local open = if tr.t > 3.5 and tr.t < 11.5 then 1 else 0
 		tr.door += math.clamp(open - tr.door, -dt * 1.2, dt * 1.2)
 		setDoors(tr, tr.door)
 		if tr.t <= 3.5 and not tr.said then
@@ -474,11 +500,11 @@ local function step(tr: TrainT, dt: number)
 	do
 		setEstado(tr, "🚆 Próxima estación: " .. stations[i].name .. " · faltan " .. fmt(d / math.max(tr.v, 30) + 3) .. "  (1 min = 20 s)")
 	end
-	local vmax = 70
+	local vmax = 95
 	local brake = math.sqrt(2 * 9 * math.max(0, d))
 	local target = math.min(vmax, brake)
 	if target > tr.v then
-		tr.v = math.min(target, tr.v + 12 * dt)
+		tr.v = math.min(target, tr.v + 16 * dt)
 	else
 		tr.v = target
 	end
@@ -488,7 +514,7 @@ local function step(tr: TrainT, dt: number)
 		tr.s = stopTarget(tr, i)
 		tr.v = 0
 		tr.state = "stop"
-		tr.t = 18
+		tr.t = 14
 		tr.last = i
 		tr.said = false
 		pay(tr)
@@ -499,22 +525,27 @@ local function step(tr: TrainT, dt: number)
 end
 
 function Rail.build()
-	announce = Instance.new("RemoteEvent")
-	announce.Name = "Announce"
-	announce.Parent = RS
+	announce = RS:FindFirstChild("Announce") :: RemoteEvent?
+	if not announce then
+		local a = Instance.new("RemoteEvent")
+		a.Name = "Announce"
+		a.Parent = RS
+		announce = a
+	end
 	local folder = Instance.new("Folder")
-	folder.Name = "Tren"
+	folder.Name = cfg.folder
 	folder.Parent = workspace
+	Rail.folder = folder
 	buildTrack(folder)
-	for i, name in Config.STATIONS do
-		local a = (i - 1) / #Config.STATIONS * math.pi * 2 + math.pi / 6
+	for i, name in cfg.stations do
+		local a = (i - 1) / #cfg.stations * math.pi * 2 + cfg.a0
 		table.insert(stations, { name = name, a = a })
 		buildStation(folder, name, a, i)
 	end
-	-- 4 trenes: 2 por la vía 1 en un sentido y 2 por la vía 2 en el otro
-	local plan = { { 1, 1, 1 }, { 2, 1, 4 }, { 3, 2, 2 }, { 4, 2, 5 } }
-	for _, pl in plan do
-		local line = Config.LINES[pl[1]]
+	Rail.stations = stations
+	-- trenes: {línea, vía, estación de salida}
+	for _, pl in cfg.plan do
+		local line = cfg.lines[pl[1]]
 		local m = Instance.new("Model")
 		m.Name = "Tren " .. line.id
 		m.Parent = folder
@@ -572,3 +603,147 @@ function Rail.update(dt: number)
 end
 
 return Rail
+end
+
+-- cercanías en superficie (anillo exterior) y metro bajo la ciudad (no se cruzan: van a distinto radio y altura)
+local train = make({
+	R = Config.RAIL_R,
+	off = Config.TRACK_OFF,
+	FY = Config.FLOOR_Y,
+	GY = 4,
+	folder = "Tren",
+	brand = "CERCANÍAS",
+	stations = Config.STATIONS,
+	lines = Config.LINES,
+	a0 = math.pi / 6,
+	plan = { { 1, 1, 1 }, { 2, 1, 4 }, { 3, 2, 2 }, { 4, 2, 5 } },
+})
+local metro = make({
+	R = Config.METRO.r,
+	off = Config.TRACK_OFF,
+	FY = Config.METRO.y,
+	GY = Config.METRO.y - 2.5,
+	folder = "Metro",
+	brand = "METRO",
+	stations = Config.METRO.stations,
+	lines = Config.METRO.lines,
+	a0 = math.pi / 4,
+	plan = { { 1, 1, 1 }, { 2, 2, 3 } },
+	tunnel = true,
+})
+Out.metro = metro
+
+-- montaña con túnel por donde pasa el cercanías (entre las estaciones de 270° y 330°)
+local function mountain()
+	local T = workspace.Terrain
+	local R = Config.RAIL_R
+	local ac = math.rad(287)
+	local c = Vector3.new(math.cos(ac) * R, Config.GROUND - 30, math.sin(ac) * R)
+	T:FillBall(c, 95, Enum.Material.Rock)
+	T:FillBall(c + Vector3.new(0, 30, 0), 70, Enum.Material.Ground)
+	T:FillBall(c + Vector3.new(0, 52, 0), 40, Enum.Material.Snow)
+	-- túnel: se vacía la roca a lo largo de la vía
+	local FY = Config.FLOOR_Y
+	local span = 100 / R
+	local n = 30
+	for k = 0, n do
+		local a = ac - span + 2 * span * k / n
+		local p = Vector3.new(math.cos(a) * R, FY + 7, math.sin(a) * R)
+		local t = Vector3.new(-math.sin(a), 0, math.cos(a))
+		T:FillBlock(CFrame.lookAt(p, p + t), Vector3.new(44, 22, 2 * span * R / n + 4), Enum.Material.Air)
+	end
+	-- bocas del túnel de hormigón
+	local folder = workspace:FindFirstChild("Tren")
+	for _, a in { ac - span * 0.85, ac + span * 0.85 } do
+		local p = Vector3.new(math.cos(a) * R, FY, math.sin(a) * R)
+		local t = Vector3.new(-math.sin(a), 0, math.cos(a))
+		local cf = CFrame.lookAt(p, p + t)
+		for _, x in { -22, 22 } do
+			B.part(folder, Vector3.new(4, 22, 6), cf * CFrame.new(x, 9, 0), rgb(170, 168, 160), Enum.Material.Concrete)
+		end
+		local top = B.part(folder, Vector3.new(48, 6, 6), cf * CFrame.new(0, 21, 0), rgb(170, 168, 160), Enum.Material.Concrete)
+		B.sign(top, Enum.NormalId.Front, "TÚNEL DE LA SIERRA", rgb(170, 168, 160), rgb(30, 30, 30))
+		B.sign(top, Enum.NormalId.Back, "TÚNEL DE LA SIERRA", rgb(170, 168, 160), rgb(30, 30, 30))
+	end
+end
+
+-- bocas de metro en la acera (esquina del cruce más cercano) con ascensor al andén y vuelta
+local function metroEntrances()
+	local C = Config.CITY
+	local SPAN = C.NB * C.BLOCK + (C.NB + 1) * C.ROAD
+	local function rc(i: number): number
+		return -SPAN / 2 + C.ROAD / 2 + i * (C.BLOCK + C.ROAD)
+	end
+	local function snap(v: number): number
+		local best, bd = 0, math.huge
+		for i = 0, C.NB do
+			if math.abs(rc(i) - v) < bd then
+				bd, best = math.abs(rc(i) - v), rc(i)
+			end
+		end
+		return best
+	end
+	local G = Config.GROUND
+	local M = Config.METRO
+	local folder = metro.folder
+	for _, st in metro.stations do
+		local a = st.a
+		local p = Vector3.new(math.cos(a) * M.r, 0, math.sin(a) * M.r)
+		local street = Vector3.new(snap(p.X) + C.ROAD / 2 + 4, G + 0.5, snap(p.Z) + C.ROAD / 2 + 4)
+		-- boca: barandillas, cartel "M" y escalera que baja
+		local base = B.part(folder, Vector3.new(8, 0.4, 10), CFrame.new(street + Vector3.new(0, 0.2, 0)), rgb(60, 60, 66), Enum.Material.Concrete)
+		for _, x in { -4, 4 } do
+			B.part(folder, Vector3.new(0.3, 3, 10), CFrame.new(street + Vector3.new(x, 1.5, 0)), rgb(200, 200, 205), Enum.Material.Metal)
+		end
+		for k = 0, 5 do
+			B.part(folder, Vector3.new(7, 0.4, 1.4), CFrame.new(street + Vector3.new(0, 0.5 - k * 0.1, -4 + k * 1.5)), rgb(150, 150, 156), Enum.Material.Concrete)
+		end
+		B.part(folder, Vector3.new(0.4, 9, 0.4), CFrame.new(street + Vector3.new(-4.5, 4.5, -5)), rgb(80, 84, 90), Enum.Material.Metal)
+		local sign = B.part(folder, Vector3.new(3, 3, 0.4), CFrame.new(street + Vector3.new(-4.5, 9.5, -5)), rgb(240, 120, 20), Enum.Material.Neon)
+		for _, f in { Enum.NormalId.Front, Enum.NormalId.Back } do
+			B.sign(sign, f, "M", rgb(240, 120, 20), rgb(255, 255, 255))
+		end
+		local nm = B.part(folder, Vector3.new(8, 1.4, 0.3), CFrame.new(street + Vector3.new(0, 3.6, -5)), rgb(30, 30, 34), Enum.Material.SmoothPlastic)
+		B.sign(nm, Enum.NormalId.Front, "METRO · " .. st.name, rgb(30, 30, 34), rgb(255, 255, 255))
+		B.sign(nm, Enum.NormalId.Back, "METRO · " .. st.name, rgb(30, 30, 34), rgb(255, 255, 255))
+		-- en el andén (vía 1, por fuera)
+		local pr = M.r + Config.TRACK_OFF + 14
+		local plat = Vector3.new(math.cos(a) * pr, M.y + 3.5, math.sin(a) * pr)
+		local function lift(part: BasePart, text: string, dest: Vector3)
+			local pp = Instance.new("ProximityPrompt")
+			pp.ActionText = text
+			pp.ObjectText = "Ascensor · Metro " .. st.name
+			pp.HoldDuration = 0.3
+			pp.MaxActivationDistance = 12
+			pp.RequiresLineOfSight = false
+			pp.Parent = part
+			pp.Triggered:Connect(function(plr: Player)
+				local ch = plr.Character
+				if ch then
+					ch:PivotTo(CFrame.new(dest))
+				end
+			end)
+		end
+		lift(base, "Bajar al andén", plat + Vector3.new(0, 3, 0))
+		local door = B.part(folder, Vector3.new(6, 9, 1), CFrame.lookAt(plat + Vector3.new(0, 1, 0), Vector3.new(0, plat.Y + 1, 0)) * CFrame.new(0, 0, 4), rgb(200, 200, 205), Enum.Material.Metal)
+		B.sign(door, Enum.NormalId.Front, "🛗 SALIDA · CALLE", rgb(200, 200, 205), rgb(20, 20, 20))
+		B.sign(door, Enum.NormalId.Back, "🛗 SALIDA · CALLE", rgb(200, 200, 205), rgb(20, 20, 20))
+		lift(door, "Subir a la calle", street + Vector3.new(0, 3, 8))
+		local _ = base
+	end
+end
+
+function Out.build()
+	train.build()
+	metro.build()
+	mountain()
+	metroEntrances()
+end
+Out.positions = function(): { Vector3 }
+	return train.positions()
+end
+function Out.update(dt: number)
+	train.update(dt)
+	metro.update(dt)
+end
+return Out

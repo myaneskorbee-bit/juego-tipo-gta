@@ -7,12 +7,37 @@ local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local B = require(script.Parent:WaitForChild("Build"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
+local Custom = require(script.Parent:WaitForChild("Custom"))
 local rgb = B.rgb
-
+-- grupos de colisión: los vehículos chocan entre sí y con edificios, pero no empujan ni lanzan a las personas
+local PhysicsService = game:GetService("PhysicsService")
+pcall(function()
+	PhysicsService:RegisterCollisionGroup("Vehiculo")
+	PhysicsService:RegisterCollisionGroup("Personaje")
+	PhysicsService:CollisionGroupSetCollidable("Vehiculo", "Personaje", false)
+end)
 local Cars = {}
 export type VehT = { model: Model, chassis: BasePart, seat: VehicleSeat, lv: LinearVelocity, ao: AlignOrientation, yaw: number, speed: number, kind: string, spec: any, engine: Sound?, siren: boolean, lights: { BasePart }, alt: number }
 local list = {} :: { VehT }
 Cars.list = list
+-- caja invisible de choque que cubre toda la carrocería
+function Cars.crashBox(m: Model, root: BasePart, size: Vector3, anchored: boolean): BasePart
+	local h = math.max(2.6, size.Y * 2.4)
+	local box = B.part(m, Vector3.new(size.X, h, size.Z), root.CFrame * CFrame.new(0, h / 2 - size.Y / 2, 0), rgb(255, 0, 0), Enum.Material.SmoothPlastic, false)
+	box.Name = "Choque"
+	box.Transparency = 1
+	box.CanCollide = true
+	box.CanQuery = false
+	box.Massless = true
+	box.CollisionGroup = "Vehiculo"
+	root.CollisionGroup = "Vehiculo"
+	if anchored then
+		box.Anchored = false
+	end
+	B.weld(root, box)
+	return box
+end
+
 Cars.onCabin = nil :: ((Player, boolean, number) -> number)?
 local COLORS = { rgb(214, 40, 40), rgb(240, 240, 236), rgb(30, 30, 34), rgb(31, 95, 191), rgb(242, 194, 0), rgb(42, 157, 85), rgb(150, 155, 162), rgb(255, 120, 40) }
 
@@ -399,6 +424,9 @@ local function makeVehicle(parent: Instance, cf: CFrame, kind: string, color: Co
 	ch.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0, 100, 1)
 	m.PrimaryPart = ch
 	local lights, extra = Cars.body(m, ch, kind, color, style, true)
+	-- tu propio modelo de coche (ServerStorage/CochesPropios), si lo has puesto
+	Custom.car(m, ch, kind, style, sp.size, sp.hover, lights)
+	Cars.crashBox(m, ch, sp.size, false)
 	local seat = Instance.new("VehicleSeat")
 	seat.Size = Vector3.new(2, 1, 2)
 	local seatPos = if kind == "plane" then CFrame.new(0, 3.2, -15) elseif kind == "moto" or kind == "moped" then CFrame.new(0, 2.6, 0.6) elseif kind == "heli" then CFrame.new(-1.3, 2.2, -6) elseif kind == "boat" then CFrame.new(0, 2.6, -1) elseif kind == "ambulance" or kind == "swat" then CFrame.new(-1.5, 2.6, -5) elseif kind == "tractor" then CFrame.new(0, 4.4, 2) elseif kind == "van" then CFrame.new(-1.5, 2.6, -4.5) elseif kind == "bike" then CFrame.new(0, 3.3, 1) elseif kind == "scooter" then CFrame.new(0, 1.2, 0.4) elseif kind == "bus" then CFrame.new(-2, 2.6, -11.5) elseif kind == "truck" or kind == "fire" then CFrame.new(-1.6, 2.6, -sp.size.Z / 2 + 3) else CFrame.new(-1.3, 2.4, 1)
@@ -590,6 +618,7 @@ function Cars.tag(v: any)
 	l.Parent = bb
 	bb.Parent = v.chassis
 end
+Cars.onCrash = nil :: ((Player, any, number) -> ())?
 -- aviso cuando alguien se sienta a conducir (para detectar robos)
 Cars.onDrive = nil :: ((Player, any) -> ())?
 
@@ -680,6 +709,11 @@ end
 local params = RaycastParams.new()
 params.FilterType = Enum.RaycastFilterType.Exclude
 params.IgnoreWater = false
+-- el rayo de la suspensión solo ve lo que es sólido para un vehículo (no personas ni adornos)
+pcall(function()
+	params.RespectCanCollide = true
+	params.CollisionGroup = "Vehiculo"
+end)
 local T = 0
 
 function Cars.update(dt: number)
@@ -730,6 +764,26 @@ function Cars.update(dt: number)
 		c.speed = math.clamp(c.speed, -30, sp.max)
 		local vel = ch.AssemblyLinearVelocity
 		local real = Vector3.new(vel.X, 0, vel.Z).Magnitude
+		-- choque: frenazo brusco contra algo (abolladura, sonido, airbag y aviso)
+		local lastR = (c :: any).lastR or 0
+		if lastR - real > 28 and os.clock() - ((c :: any).crashT or 0) > 2 then
+			(c :: any).crashT = os.clock()
+			c.speed = c.speed * 0.2
+			if Config.SOUNDS.crash ~= "" then
+				local s = sound(ch, Config.SOUNDS.crash, false, 1)
+				if s then
+					s:Play()
+					game:GetService("Debris"):AddItem(s, 3)
+				end
+			end
+			if driver then
+				RS.Notify:FireClient(driver, if lastR > 45 then "💥 ¡Choque fuerte! Airbag activado" else "💥 ¡Choque!")
+			end
+			if Cars.onCrash and driver then
+				Cars.onCrash(driver, c, lastR)
+			end
+		end
+		;(c :: any).lastR = real
 		if math.abs(c.speed) > real + 12 and c.alt <= 0 and c.kind ~= "heli" then
 			c.speed = math.sign(c.speed) * (real + 12)
 		end

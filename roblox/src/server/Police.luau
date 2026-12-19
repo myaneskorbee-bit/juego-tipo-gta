@@ -40,7 +40,8 @@ local function makeCar(cf: CFrame): (Model, BasePart, { BasePart })
 	m.Name = "Patrulla de policía"
 	m.Parent = folder
 	local root = B.part(m, Vector3.new(6, 2.2, 13), cf, rgb(245, 245, 248), Enum.Material.SmoothPlastic)
-	root.CanCollide = false
+	root.CanCollide = true
+	root.CollisionGroup = "Vehiculo"
 	local blue = {}
 	local function add(size: Vector3, off: CFrame, col: Color3, mat: Enum.Material?): Part
 		local p = B.part(m, size, cf * off, col, mat or Enum.Material.SmoothPlastic, false)

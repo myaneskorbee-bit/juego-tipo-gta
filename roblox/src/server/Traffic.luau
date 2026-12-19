@@ -145,6 +145,7 @@ local function spawnAi(kind: string, color: Color3)
 			local root = B.part(m, sp.size, CFrame.new(0, 200, 0), rgb(40, 40, 44), Enum.Material.Metal, true)
 			m.PrimaryPart = root
 			Cars.body(m, root, kind, color)
+			Cars.crashBox(m, root, sp.size, true)
 			local c: AiT = { root = root, kind = kind, axis = axis, road = road, dir = dir, lane = lane, t = t, v = 0, vmax = if kind == "car" then 34 + math.random() * 8 else 26, hl = sp.size.Z / 2, mode = "drive", arc = nil, pos = Vector3.zero, f = Vector3.zero }
 			poseDrive(c)
 			table.insert(ai, c)

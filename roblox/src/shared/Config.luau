@@ -9,6 +9,16 @@ local Config = {
 	TRACK_OFF = 7, -- separación de cada vía respecto al centro (vía 1 fuera, vía 2 dentro)
 	FLOOR_Y = 6.5, -- altura del suelo de los coches del tren (andén a la misma altura)
 	STATIONS = { "Fuengirola", "Playa Sur", "Cala Dorada", "Puerto Este", "Los Pinos", "Montes del Norte" },
+	-- metro bajo la ciudad: anillo de radio 260 a 40 studs bajo tierra
+	METRO = {
+		r = 260,
+		y = -40,
+		stations = { "Plaza del Sol", "Ayuntamiento", "Mercado Central", "Hospital" },
+		lines = {
+			{ id = "M1", color = Color3.fromRGB(240, 120, 20) },
+			{ id = "M2", color = Color3.fromRGB(150, 60, 190) },
+		},
+	},
 	LINES = {
 		{ id = "L1", color = Color3.fromRGB(214, 40, 40) },
 		{ id = "L2", color = Color3.fromRGB(242, 194, 0) },
@@ -112,6 +122,9 @@ local Config = {
 	-- Sonidos. Los que empiezan por rbxasset:// vienen con Roblox. Para el resto: en Studio abre la Caja de herramientas,
 	-- pestaña Audio, busca (por ejemplo "car engine", "car horn", "police siren", "train", "music"),
 	-- clic derecho en el sonido > Copiar ID del recurso y pégalo aquí como "rbxassetid://NÚMERO".
+	-- megafonía con voz: sube los mp3 de roblox/audio (tren_llegada_..., metro_salida_...) y pega aquí cada id,
+	-- por ejemplo tren_llegada_fuengirola = "rbxassetid://123". El timbre es timbre_megafonia.mp3
+	PA = {} :: { [string]: string },
 	SOUNDS = {
 		chime = "rbxasset://sounds/electronicpingshort.wav", -- aviso de megafonía
 		engine = "", -- motor de coches y camiones (en bucle)
@@ -121,6 +134,7 @@ local Config = {
 		train = "", -- tren en marcha (en bucle)
 		crossing = "", -- campana del paso a nivel
 		music = "", -- música de la radio del coche
+		theme = "", -- música de fondo del juego (sube roblox/audio/musica_bahia_sol.mp3 y pega su id)
 		fire = "", -- fuego
 		tick = "rbxasset://sounds/clickfast.wav", -- intermitente
 		beep = "rbxasset://sounds/electronicpingshort.wav", -- sensores de aparcamiento y avisos ADAS
@@ -131,6 +145,8 @@ local Config = {
 		moto = "", -- motor de moto (en bucle)
 		cow = "", -- vaca
 		dog = "", -- perro
+		crash = "", -- choque (roblox/audio/choque.mp3)
+		belt = "", -- aviso del cinturón
 	},
 }
 -- UserId de administradores extra (el creador del juego ya lo es siempre)

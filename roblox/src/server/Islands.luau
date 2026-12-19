@@ -492,7 +492,8 @@ local function hwCar(r: RoadT, dir: number, lane: number, s: number, truck: bool
 	local col = cols[math.random(#cols)]
 	local L = if truck then 22 else 13
 	local root = B.part(m, Vector3.new(6, 2.2, L), CFrame.new(0, 300, 0), col, Enum.Material.SmoothPlastic)
-	root.CanCollide = false
+	root.CanCollide = true
+	root.CollisionGroup = "Vehiculo"
 	local parts = {} :: { { p: BasePart, off: CFrame } }
 	local function add(size: Vector3, off: CFrame, c: Color3, mat: Enum.Material?)
 		local p = B.part(m, size, root.CFrame * off, c, mat or Enum.Material.SmoothPlastic)

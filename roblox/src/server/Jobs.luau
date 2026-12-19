@@ -57,10 +57,12 @@ local function stat(plr: Player, name: string): IntValue?
 	return if v and v:IsA("IntValue") then v else nil
 end
 
+-- la deuda nunca pasa de $200: las multas que no puedes pagar se quedan ahí
+Jobs.MAX_DEBT = 200
 function Jobs.pay(plr: Player, n: number)
 	local m = stat(plr, "Dinero")
 	if m then
-		m.Value += n
+		m.Value = math.max(-Jobs.MAX_DEBT, m.Value + n)
 	end
 end
 
