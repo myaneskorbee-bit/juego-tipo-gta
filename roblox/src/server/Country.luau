@@ -7,6 +7,7 @@ local Lighting = game:GetService("Lighting")
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local B = require(script.Parent:WaitForChild("Build"))
+local Signs = require(script.Parent:WaitForChild("Signs"))
 local Jobs = require(script.Parent:WaitForChild("Jobs"))
 local rgb = B.rgb
 
@@ -211,7 +212,13 @@ function Country.build(world: any, islands: any)
 	-- AP-7: autopista de peaje desde la ciudad (sale por la ronda norte, cruza por encima del tren y del mar)
 	local a = Vector3.new(W.SPAN / 2, 0, -340)
 	local b = Vector3.new(c.X - C.r + 120, 0, -340)
-	I.motorway(a, b, 34, 300, 200)
+	I.motorway(a, b, 34, 300, 200, "Autopista AP-7", Config.LIMITS.motorway)
+	-- S-1 autopista + 120 al salir de la ciudad, aviso de peaje y fin de autopista al llegar
+	Signs.post(folder, a + Vector3.new(70, G, 25), Vector3.new(-1, 0, 0), { { "S-1", "AP-7" }, { "R-301", 120 } })
+	Signs.post(folder, b + Vector3.new(-150, G, 25), Vector3.new(-1, 0, 0), { "PEAJE", { "R-301", 50 } })
+	Signs.post(folder, b + Vector3.new(-20, G, 25), Vector3.new(-1, 0, 0), { { "S-2", "AP-7" }, { "R-301", 90 } })
+	Signs.post(folder, a + Vector3.new(10, G, -25), Vector3.new(1, 0, 0), { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+	Signs.post(folder, b + Vector3.new(-40, G, -25), Vector3.new(1, 0, 0), { { "S-1", "AP-7" }, { "R-301", 120 } })
 	I.sign(a + Vector3.new(40, G, 30), Vector3.new(-1, 0, 0), "AP-7  Campo · Villa Campo  (PEAJE)", rgb(20, 70, 160))
 	-- peaje al llegar al campo
 	local tp = b + Vector3.new(-30, G, 0)
@@ -236,11 +243,17 @@ function Country.build(world: any, islands: any)
 		for _, ex in { -7.6, 7.6 } do
 			B.part(folder, Vector3.new(0.3, 0.05, l), cf * CFrame.new(ex, 0.22, 0), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
 		end
+		-- señales oficiales a la derecha de la calzada, de cara a los que llegan
+		local spot = (cf * CFrame.new(11, -0.2, 0)).Position
+		local face = -cf.LookVector
 		if k % 12 == 0 then
-			local sp = cf * CFrame.new(11, 0, 0)
-			B.part(folder, Vector3.new(0.5, 8, 0.5), sp * CFrame.new(0, 4, 0), rgb(120, 124, 130), Enum.Material.Metal)
-			local s = B.part(folder, Vector3.new(3.4, 3.4, 0.3), sp * CFrame.new(0, 9, 0), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
-			B.sign(s, Enum.NormalId.Back, "90", rgb(255, 255, 255), rgb(20, 20, 20))
+			Signs.post(folder, spot, face, { { "R-301", 90 }, "R-305" })
+		elseif k % 12 == 4 then
+			Signs.post(folder, spot, face, { if k < 24 then "P-23" else "P-24" })
+		elseif k == 21 then
+			Signs.post(folder, spot, face, { "P-1" })
+		elseif k % 12 == 8 then
+			Signs.post(folder, spot, face, { "P-50" })
 		end
 	end
 	-- acceso del peaje a la carretera

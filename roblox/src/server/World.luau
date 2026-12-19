@@ -2,6 +2,7 @@
 -- Bahía Sol · isla, ciudad, playa, palmeras y farolas
 local Config = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Config"))
 local B = require(script.Parent:WaitForChild("Build"))
+local Signs = require(script.Parent:WaitForChild("Signs"))
 local rgb = B.rgb
 
 local World = {}
@@ -257,6 +258,40 @@ function World.build()
 		end
 	end
 
+	-- señales oficiales de la ciudad: paso de peatones (S-13) antes de cada paso de cebra, a la derecha del conductor,
+	-- y en cada entrada a la ciudad: poblado (S-500) + 50 km/h
+	local sy = top + 0.4
+	for i = 0, C.NB do
+		local p = roadCenter(i)
+		for j = 0, C.NB - 1 do
+			local b = blockCenter(j)
+			for _, e in { -1, 1 } do
+				local cz = b + e * (C.BLOCK / 2 - 1) - e * 9
+				if (i + j) % 2 == 0 then
+					Signs.post(folder, Vector3.new(p - e * (H + 1.5), sy, cz), Vector3.new(0, 0, -e), { "S-13" })
+				else
+					Signs.post(folder, Vector3.new(cz, sy, p + e * (H + 1.5)), Vector3.new(-e, 0, 0), { "S-13" })
+				end
+			end
+		end
+		local E = SPAN / 2 - 8
+		Signs.post(folder, Vector3.new(p + H + 2, sy, E), Vector3.new(0, 0, 1), { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+		Signs.post(folder, Vector3.new(p - H - 2, sy, -E), Vector3.new(0, 0, -1), { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+		Signs.post(folder, Vector3.new(E, sy, p - H - 2), Vector3.new(1, 0, 0), { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+		Signs.post(folder, Vector3.new(-E, sy, p + H + 2), Vector3.new(-1, 0, 0), { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+	end
+	-- zona escolar (manzana 1,4): niños + 30 en las cuatro esquinas; hospital (3,4); parking (3,0); calle residencial (4,4)
+	do
+		local sx, sz = blockCenter(1), blockCenter(4)
+		for _, o in { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } } do
+			Signs.post(folder, Vector3.new(sx + o[1] * (C.BLOCK / 2 - 2), sy, sz + o[2] * (C.BLOCK / 2 - 2)), Vector3.new(o[1], 0, o[2]), { "P-21", { "R-301", 30 } })
+		end
+		Signs.post(folder, Vector3.new(blockCenter(3) - C.BLOCK / 2 + 2, sy, blockCenter(4) - C.BLOCK / 2 + 2), Vector3.new(-1, 0, -1), { "H", "R-308" })
+		Signs.post(folder, Vector3.new(blockCenter(3) + C.BLOCK / 2 - 2, sy, blockCenter(0) + C.BLOCK / 2 - 2), Vector3.new(1, 0, 1), { "S-17" })
+		Signs.post(folder, Vector3.new(blockCenter(4) - C.BLOCK / 2 + 2, sy, blockCenter(4) + C.BLOCK / 2 - 2), Vector3.new(-1, 0, 1), { "S-28" })
+		Signs.post(folder, Vector3.new(blockCenter(2) + C.BLOCK / 2 - 2, sy, blockCenter(2) - C.BLOCK / 2 + 2), Vector3.new(1, 0, -1), { "R-307" })
+	end
+
 	-- manzanas: acera elevada y edificios
 	for i = 0, C.NB - 1 do
 		for j = 0, C.NB - 1 do
@@ -412,6 +447,9 @@ function World.build()
 	road(x0, xin)
 	road(xout, x1)
 	World.spots.crossing = Vector3.new((xin + xout) / 2, G, rz)
+	-- P-7 paso a nivel con barreras, antes de llegar por cada lado
+	Signs.post(folder, Vector3.new(xin - 80, G + 0.4, rz + 18), Vector3.new(-1, 0, 0), { "P-7", { "R-301", 50 } })
+	Signs.post(folder, Vector3.new(xout + 80, G + 0.4, rz - 18), Vector3.new(1, 0, 0), { "P-7", { "R-301", 50 } })
 	-- señales de paso a nivel
 	for _, x in { xin - 4, xout + 4 } do
 		B.part(folder, Vector3.new(0.5, 9, 0.5), CFrame.new(x, G + 4.5, rz - 17), rgb(220, 220, 220), Enum.Material.Metal)

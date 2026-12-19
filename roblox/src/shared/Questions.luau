@@ -1,6 +1,6 @@
 --!strict
 -- Banco de preguntas del examen teórico (permiso B), basado en el temario oficial de la DGT.
--- Cada pregunta: texto, tres respuestas y el número de la correcta (1, 2 o 3).
+-- Cada pregunta: texto, tres respuestas, el número de la correcta (1, 2 o 3) y, si lleva imagen, la señal que se dibuja.
 return {
 	{ "En una autovía, ¿cuál es la velocidad máxima para un turismo?", { "100 km/h", "120 km/h", "130 km/h" }, 2 },
 	{ "En vías urbanas de un único carril por sentido, la velocidad máxima genérica es…", { "30 km/h", "50 km/h", "40 km/h" }, 1 },
@@ -67,4 +67,25 @@ return {
 	{ "¿Qué significa la señal de fondo blanco y número rojo con círculo rojo de 50?", { "Velocidad máxima 50 km/h", "Velocidad mínima 50 km/h", "Distancia de 50 m" }, 1 },
 	{ "Hablar por el móvil con manos libres mientras conduces…", { "Está permitido, pero distrae: mejor evitarlo", "Está prohibido siempre", "Quita 6 puntos" }, 1 },
 	{ "Si tu coche se avería en autovía y sales de él debes…", { "Ponerte el chaleco reflectante y señalizar el vehículo", "Quedarte en el carril", "Empujar el coche" }, 1 },
+	-- preguntas con imagen de la señal
+	{ "¿Qué indica esta señal?", { "Ceda el paso", "Detención obligatoria (STOP)", "Prohibido el paso" }, 2, { "R-2" } },
+	{ "Ante esta señal, usted…", { "Debe ceder el paso a los vehículos de la vía a la que se aproxima", "Tiene prioridad", "Debe detenerse siempre aunque no venga nadie" }, 1, { "R-1" } },
+	{ "Esta señal indica…", { "Velocidad mínima obligatoria", "Velocidad máxima permitida de 90 km/h", "Distancia recomendada" }, 2, { "R-301", 90 } },
+	{ "¿Qué significa esta señal?", { "Fin de la limitación de velocidad de 50 km/h", "Velocidad máxima 50 km/h", "Prohibido circular a 50 km/h" }, 1, { "R-501", 50 } },
+	{ "¿Qué prohíbe esta señal?", { "El estacionamiento", "La parada y el estacionamiento", "La circulación de vehículos" }, 1, { "R-308" } },
+	{ "¿Qué prohíbe esta señal?", { "Solo el estacionamiento", "La parada y el estacionamiento", "Adelantar" }, 2, { "R-307" } },
+	{ "Esta señal significa…", { "Calle de sentido único", "Entrada prohibida", "Fin de prohibiciones" }, 2, { "R-101" } },
+	{ "Ante esta señal, ¿puede adelantar a un turismo?", { "Sí, si la línea es discontinua", "No, está prohibido adelantar a vehículos de motor (salvo motos de dos ruedas)", "Sí, a cualquier velocidad" }, 2, { "R-305" } },
+	{ "Esta señal advierte de…", { "Un paso de peatones regulado", "Proximidad de un lugar frecuentado por niños", "Una calle peatonal" }, 2, { "P-21" } },
+	{ "Esta señal advierte de…", { "Un paso a nivel con barreras", "Una zona de obras", "Una vía de tren abandonada" }, 1, { "P-7" } },
+	{ "¿Qué indica esta señal?", { "Fin de autovía", "Entrada a autopista", "Entrada a una autovía" }, 3, { "S-1a", "A-1" } },
+	{ "En la vía que empieza con esta señal, un turismo puede circular como máximo a…", { "100 km/h", "120 km/h", "90 km/h" }, 2, { "S-1", "AP-7" } },
+	{ "¿Qué indica esta señal?", { "Situación de un paso para peatones", "Peligro por peatones en la calzada", "Calle peatonal" }, 1, { "S-13" } },
+	{ "Esta señal indica…", { "Entrada a poblado: a partir de aquí rigen las normas de vía urbana", "Fin de poblado", "Dirección a una ciudad" }, 1, { "S-500", "Bahía Sol" } },
+	{ "Esta señal advierte de…", { "Un cruce regulado por semáforos", "Un paso a nivel", "Una zona de control de velocidad" }, 1, { "P-3" } },
+	{ "Esta señal advierte de…", { "Una glorieta próxima", "Un cambio de sentido", "Una curva peligrosa" }, 1, { "P-4" } },
+	{ "Ante esta señal, el conductor debe…", { "Circular por la glorieta en el sentido de las flechas", "Girar a la izquierda", "Ceder el paso a la derecha" }, 1, { "R-402" } },
+	{ "Esta señal advierte del peligro por…", { "Animales domésticos sueltos", "Un parque ganadero", "Un mercado" }, 1, { "P-23" } },
+	{ "Esta señal indica…", { "Fin de todas las prohibiciones indicadas anteriormente", "Prohibido circular", "Fin de autovía" }, 1, { "R-500" } },
+	{ "¿Qué indica esta señal?", { "Zona de estacionamiento", "Parada de autobús", "Prohibido aparcar" }, 1, { "S-17" } },
 }

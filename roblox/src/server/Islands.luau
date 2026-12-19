@@ -5,7 +5,12 @@ local Players = game:GetService("Players")
 local RS = game:GetService("ReplicatedStorage")
 local Config = require(RS:WaitForChild("Shared"):WaitForChild("Config"))
 local B = require(script.Parent:WaitForChild("Build"))
+local Drive = require(script.Parent:WaitForChild("Drive"))
+local Signs = require(script.Parent:WaitForChild("Signs"))
 local rgb = B.rgb
+-- tramos de autovía con su perfil de altura, para el tráfico automático
+type RoadT = { a: Vector3, u: Vector3, len: number, h: (number) -> number, right: Vector3, limit: number }
+local roads = {} :: { RoadT }
 
 local Islands = {}
 Islands.travel = {} :: { [string]: CFrame }
@@ -20,7 +25,7 @@ local function islandCenter(I: any): Vector3
 end
 
 -- autovía elevada: 2 carriles por sentido, mediana, quitamiedos y pilares; sube por encima del tren
-local function motorway(a: Vector3, b: Vector3, hTop: number, rampIn: number, rampOut: number)
+local function motorway(a: Vector3, b: Vector3, hTop: number, rampIn: number, rampOut: number, name: string?, limit: number?)
 	local d = (b - a)
 	local len = d.Magnitude
 	local u = d.Unit
@@ -37,6 +42,10 @@ local function motorway(a: Vector3, b: Vector3, hTop: number, rampIn: number, ra
 		end
 		return h
 	end
+	local lim = limit or Config.LIMITS.motorway
+	table.insert(Drive.zones, { a = a, b = b, limit = lim, name = name or "Autovía" })
+	local fwd = CFrame.lookAt(Vector3.zero, Vector3.new(u.X, 0, u.Z))
+	table.insert(roads, { a = a, u = u, len = len, h = hAt, right = fwd.RightVector, limit = lim })
 	for i = 0, n - 1 do
 		local s0, s1 = i * len / n, (i + 1) * len / n
 		local p0 = a + u * s0 + Vector3.new(0, hAt(s0), 0)
@@ -418,15 +427,20 @@ function Islands.build(world: any)
 		local edge = (W.SPAN / 2) / math.max(math.abs(d.X), math.abs(d.Z))
 		local a = d * edge
 		local b = c - d * 60
-		motorway(a, b, 30, 280, I.r - 40)
-		-- cartel azul de autovía con su número y límite
+		motorway(a, b, 30, 280, I.r - 40, "Autovía A-" .. n, Config.LIMITS.motorway)
+		-- cartel azul de autovía con su número y señales oficiales (S-1a + R-301 120 al entrar; fin y poblado al llegar)
 		local side = Vector3.new(-d.Z, 0, d.X)
 		local sp = a + d * 30 + side * 30 + Vector3.new(0, G, 0)
 		sign(sp, -d, "A-" .. n .. "  " .. I.name .. "  ↑", rgb(20, 70, 160))
-		local lp = a + d * 60 + side * 26 + Vector3.new(0, G, 0)
-		B.part(folder, Vector3.new(0.5, 8, 0.5), CFrame.new(lp + Vector3.new(0, 4, 0)), rgb(120, 124, 130), Enum.Material.Metal)
-		local ls = B.part(folder, Vector3.new(3.4, 3.4, 0.3), CFrame.lookAt(lp + Vector3.new(0, 9, 0), lp + Vector3.new(0, 9, 0) - d), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
-		B.sign(ls, Enum.NormalId.Front, "120", rgb(255, 255, 255), rgb(20, 20, 20))
+		-- en el sentido de la marcha (derecha): hacia la isla, la derecha es -side
+		Signs.post(folder, a + d * 60 + side * 25 + Vector3.new(0, G, 0), -d, { { "S-1a", "A-" .. n }, { "R-301", 120 } })
+		Signs.post(folder, a + d * 8 - side * 25 + Vector3.new(0, G, 0), d, { { "S-500", "Bahía Sol" }, { "R-301", 50 } })
+		local e = b - d * 30
+		Signs.post(folder, e + side * 25 + Vector3.new(0, G, 0), -d, { { "S-2", "A-" .. n }, { "S-500", I.name }, { "R-301", 50 } })
+		Signs.post(folder, e - side * 25 + Vector3.new(0, G, 0), d, { { "S-1a", "A-" .. n }, { "R-301", 120 } })
+		-- curva y animales a mitad de camino
+		local mid = a + (b - a) * 0.5
+		local _ = mid
 	end
 	local raceCars = buildRace()
 	for _, v in raceCars do
@@ -461,8 +475,111 @@ function Islands.build(world: any)
 	end)
 end
 
-Islands.motorway = function(a: Vector3, b: Vector3, h: number, r1: number, r2: number)
-	motorway(a, b, h, r1, r2)
+Islands.motorway = function(a: Vector3, b: Vector3, h: number, r1: number, r2: number, name: string?, limit: number?)
+	motorway(a, b, h, r1, r2, name, limit)
+end
+
+-- ---------------- tráfico automático en autovías y autopista ----------------
+-- coches y camiones que circulan por su carril derecho/izquierdo cumpliendo el límite de la vía
+-- (turismos ~110-118 km/h con límite 120, camiones 85 km/h) y frenan si tienen a un jugador delante
+type HwT = { road: RoadT, dir: number, lane: number, s: number, v: number, vmax: number, model: Model, root: BasePart }
+local hw = {} :: { HwT }
+local function hwCar(r: RoadT, dir: number, lane: number, s: number, truck: boolean)
+	local m = Instance.new("Model")
+	m.Name = if truck then "Camión autovía" else "Coche autovía"
+	m.Parent = folder
+	local cols = { rgb(200, 30, 40), rgb(240, 240, 240), rgb(30, 30, 34), rgb(40, 90, 170), rgb(150, 155, 160), rgb(20, 110, 70), rgb(230, 180, 40) }
+	local col = cols[math.random(#cols)]
+	local L = if truck then 22 else 13
+	local root = B.part(m, Vector3.new(6, 2.2, L), CFrame.new(0, 300, 0), col, Enum.Material.SmoothPlastic)
+	root.CanCollide = false
+	local parts = {} :: { { p: BasePart, off: CFrame } }
+	local function add(size: Vector3, off: CFrame, c: Color3, mat: Enum.Material?)
+		local p = B.part(m, size, root.CFrame * off, c, mat or Enum.Material.SmoothPlastic)
+		p.CanCollide = false
+		table.insert(parts, { p = p, off = off })
+	end
+	if truck then
+		add(Vector3.new(6, 4.4, 5), CFrame.new(0, 2.6, -L / 2 + 2.5), col)
+		add(Vector3.new(5.6, 1.6, 0.2), CFrame.new(0, 3.4, -L / 2 - 0.05), rgb(30, 40, 50), Enum.Material.Glass)
+		add(Vector3.new(6.2, 6.6, L - 6), CFrame.new(0, 3.6, 3), rgb(235, 235, 235))
+	else
+		add(Vector3.new(5.4, 2, L * 0.5), CFrame.new(0, 2, 0.5), col)
+		add(Vector3.new(5.2, 1.6, 0.2), CFrame.new(0, 2.1, -L * 0.25 + 0.4), rgb(30, 40, 50), Enum.Material.Glass)
+	end
+	for _, wx in { -2.9, 2.9 } do
+		for _, wz in { -L / 2 + 2.5, L / 2 - 2.5 } do
+			add(Vector3.new(0.8, 2.2, 2.2), CFrame.new(wx, -0.8, wz), rgb(25, 25, 28))
+		end
+	end
+	for _, lx in { -2.2, 2.2 } do
+		add(Vector3.new(1, 0.5, 0.2), CFrame.new(lx, 0.4, -L / 2 - 0.05), rgb(255, 250, 220), Enum.Material.Neon)
+		add(Vector3.new(1, 0.5, 0.2), CFrame.new(lx, 0.4, L / 2 + 0.05), rgb(255, 30, 30), Enum.Material.Neon)
+	end
+	for _, e in parts do
+		e.p.Anchored = false
+		e.p.Massless = true
+		B.weld(root, e.p)
+	end
+	local kmh = if truck then 85 else 108 + math.random() * 10
+	local vmax = math.min(kmh, if truck then 90 else r.limit) / Config.KMH
+	table.insert(hw, { road = r, dir = dir, lane = lane, s = s, v = vmax, vmax = vmax, model = m, root = root })
+end
+
+local function hwPos(c: HwT, s: number): Vector3
+	local r = c.road
+	local off = r.right * c.dir * c.lane
+	return r.a + r.u * s + off + Vector3.new(0, r.h(s) + 2.1, 0)
+end
+
+function Islands.startTraffic()
+	for _, r in roads do
+		for _, dir in { 1, -1 } do
+			for k = 0, 2 do
+				local s = (k + math.random() * 0.6) / 3 * r.len
+				local truck = k == 2
+				-- carril derecho (exterior) para camiones, izquierdo para los turismos que van más rápido
+				hwCar(r, dir, if truck then 16 else (if k == 0 then 16 else 6), s, truck)
+			end
+		end
+	end
+end
+
+local function hwStep(dt: number, drivers: { { plr: Player, pos: Vector3 } })
+	for _, c in hw do
+		local r = c.road
+		local fwd = r.u * c.dir
+		local here = hwPos(c, c.s)
+		-- frena si hay un jugador o otro coche delante en su carril
+		local target = c.vmax
+		for _, d in drivers do
+			local rel = d.pos - here
+			local along = rel:Dot(fwd)
+			local lat = math.abs(rel:Dot(r.right))
+			if along > 0 and along < 80 and math.abs(lat - 0) < 4 and math.abs(rel.Y) < 8 then
+				target = math.min(target, math.max(0, (along - 18) * 1.2))
+			end
+		end
+		for _, o in hw do
+			if o ~= c and o.road == r and o.dir == c.dir and o.lane == c.lane then
+				local gap = (o.s - c.s) * c.dir
+				if gap > 0 and gap < 70 then
+					target = math.min(target, o.v + (gap - 30) * 0.8)
+				end
+			end
+		end
+		target = math.max(0, target)
+		c.v += math.clamp(target - c.v, -40 * dt, 12 * dt)
+		c.s += c.dir * c.v * dt
+		if c.s > r.len then
+			c.s -= r.len
+		elseif c.s < 0 then
+			c.s += r.len
+		end
+		local p0 = hwPos(c, c.s)
+		local p1 = hwPos(c, c.s + c.dir * 2)
+		c.root.CFrame = CFrame.lookAt(p0, p1)
+	end
 end
 Islands.sign = function(pos: Vector3, look: Vector3, text: string, bg: Color3)
 	sign(pos, look, text, bg)
@@ -477,6 +594,7 @@ function Islands.update(dt: number, drivers: { { plr: Player, pos: Vector3 } }, 
 		f(T)
 	end
 	raceTick(drivers, say, pay)
+	hwStep(dt, drivers)
 	local _ = Players
 end
 

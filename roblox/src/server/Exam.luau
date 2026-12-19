@@ -197,6 +197,10 @@ local function build()
 			s.CFrame = CFrame.new(px, y + 1.8, pz + 2.2) * CFrame.Angles(0, math.pi, 0)
 			s.Color = rgb(16, 60, 130)
 			s.Parent = folder
+			local link = Instance.new("ObjectValue")
+			link.Name = "Pantalla"
+			link.Value = scr
+			link.Parent = s
 			table.insert(desks, s)
 		end
 	end
@@ -262,14 +266,27 @@ local function startTheory(plr: Player)
 			seat:Sit(h)
 		end)
 	end
-	theory[plr] = { qs = qs, deadline = os.clock() + 30 * 60, start = os.clock(), seat = seat }
+	-- 15 minutos (la mitad del oficial) tras 15 s de instrucciones; se puede entregar a partir del minuto 10
+	local BRIEF, DUR = 15, 15 * 60
+	theory[plr] = { qs = qs, deadline = os.clock() + BRIEF + DUR + 5, start = os.clock() + BRIEF, seat = seat }
+	local deskN = if seat then table.find(desks, seat) else nil
+	if seat then
+		local scr = seat:FindFirstChild("Pantalla") :: ObjectValue?
+		local sp = scr and scr.Value :: BasePart?
+		if sp then
+			for _, g in sp:GetChildren() do
+				g:Destroy()
+			end
+			B.sign(sp, Enum.NormalId.Back, "Puesto " .. tostring(deskN) .. " · " .. plr.Name .. " · Teórico común B", rgb(15, 30, 60), rgb(255, 255, 255))
+		end
+	end
 	local send = {}
 	for _, i in qs do
 		-- la respuesta correcta solo viaja al administrador
-		table.insert(send, { QUESTIONS[i][1], QUESTIONS[i][2], if plr:GetAttribute("Admin") then QUESTIONS[i][3] else nil })
+		table.insert(send, { QUESTIONS[i][1], QUESTIONS[i][2], if plr:GetAttribute("Admin") then QUESTIONS[i][3] else nil, QUESTIONS[i][4] })
 	end
-	ev:FireClient(plr, "theory", send, 30 * 60)
-	Jobs.say(plr, "📝 Empieza el examen teórico: 30 preguntas, 30 minutos. Apruebas con 3 fallos como máximo")
+	ev:FireClient(plr, "theory", send, DUR, { brief = BRIEF, test = "Teórico común", cls = "Permiso B", desk = deskN })
+	Jobs.say(plr, "📝 Puesto " .. tostring(deskN or "-") .. ": escucha las instrucciones. 30 preguntas, 15 minutos. Apto con 3 fallos como máximo")
 end
 
 local function grade(plr: Player, answers: any)
@@ -458,7 +475,8 @@ function Exam.build(world: any)
 	ev.OnServerEvent:Connect(function(plr: Player, what: any, data: any)
 		if what == "submit" then
 			local t = theory[plr]
-			if t then
+			-- no se puede entregar antes del minuto 10
+			if t and os.clock() - t.start >= 600 - 2 then
 				grade(plr, data)
 			end
 		end

@@ -56,3 +56,10 @@ El creador del juego (y, en Roblox Studio, quien lo prueba) es administrador aut
 - Permisos: A moto, B coche, C camión, D autobús y P piloto (avión y helicóptero). Cada práctico tiene tasa: A $150, B $200, C $400, D $500, P $900.
 - En el examen teórico ve el botón **👁 Ver respuesta**, que marca la respuesta correcta. El servidor solo manda las respuestas al administrador; el resto de jugadores necesita aprobar el teórico y el práctico.
 - Para añadir más administradores, pon su UserId en `Config.ADMINS` (`src/shared/Config.luau`).
+
+## Señales y carreteras
+
+- Señales oficiales españolas dibujadas con piezas, sin subir imágenes (`src/server/Signs.luau` y `src/shared/SignArt.luau`): STOP, ceda el paso, velocidad máxima, fin de límite, prohibiciones, peligro (niños, semáforos, glorieta, paso a nivel, animales…), autopista, autovía, fin, paso de peatones, parking, poblado, hospital y peaje.
+- Límites según la vía: ciudad 50, zona escolar 30, carretera 90, autovías A-1 a A-4 y autopista AP-7 120. Camiones 90 y autobuses 100 en autovía, y 80 en carretera. El cuadro muestra el nombre de la vía.
+- Tráfico automático en autovías y autopista: turismos a 108–118 km/h y camiones a 85 km/h por el carril derecho. Frenan si hay alguien delante.
+- El examen teórico incluye preguntas con la señal dibujada, todas con el mismo tamaño de letra. Antes de empezar, la examinadora da instrucciones. Dura 15 minutos y se puede entregar a partir del minuto 10.

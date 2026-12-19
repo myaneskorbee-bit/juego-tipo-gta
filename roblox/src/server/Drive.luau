@@ -31,6 +31,20 @@ end
 local SCHOOL = Vector3.new(-SPAN / 2 + C.ROAD + 1 * (C.BLOCK + C.ROAD) + C.BLOCK / 2, 0, -SPAN / 2 + C.ROAD + 4 * (C.BLOCK + C.ROAD) + C.BLOCK / 2)
 
 -- límite de velocidad (km/h) y nombre de la vía donde estás
+-- tramos de autovía / autopista registrados al construirlos: {a, b, límite, nombre}
+Drive.zones = {} :: { { a: Vector3, b: Vector3, limit: number, name: string } }
+local function zoneAt(p: Vector3): (number?, string?)
+	for _, z in Drive.zones do
+		local ab = Vector3.new(z.b.X - z.a.X, 0, z.b.Z - z.a.Z)
+		local ap = Vector3.new(p.X - z.a.X, 0, p.Z - z.a.Z)
+		local t = math.clamp(ap:Dot(ab) / ab:Dot(ab), 0, 1)
+		if (ap - ab * t).Magnitude < 26 then
+			return z.limit, z.name
+		end
+	end
+	return nil, nil
+end
+
 function Drive.limitAt(p: Vector3): (number, string)
 	local L = Config.LIMITS
 	local r = Config.RACE
@@ -43,6 +57,10 @@ function Drive.limitAt(p: Vector3): (number, string)
 	if math.abs(p.X) < SPAN / 2 + 4 and math.abs(p.Z) < SPAN / 2 + 4 then
 		return L.city, "Ciudad"
 	end
+	local zl, zn = zoneAt(p)
+	if zl and zn then
+		return zl, zn
+	end
 	if p.Y > G + 9 then
 		return L.motorway, "Autovía"
 	end
@@ -53,6 +71,8 @@ end
 local SPEED_TABLE = {
 	[30] = { { 31, 100, 0 }, { 51, 300, 2 }, { 61, 400, 4 }, { 71, 500, 6 }, { 81, 600, 6 } },
 	[50] = { { 51, 100, 0 }, { 71, 300, 2 }, { 81, 400, 4 }, { 91, 500, 6 }, { 101, 600, 6 } },
+	[80] = { { 81, 100, 0 }, { 111, 300, 2 }, { 131, 400, 4 }, { 141, 500, 6 }, { 151, 600, 6 } },
+	[100] = { { 101, 100, 0 }, { 131, 300, 2 }, { 151, 400, 4 }, { 161, 500, 6 }, { 171, 600, 6 } },
 	[90] = { { 91, 100, 0 }, { 121, 300, 2 }, { 141, 400, 4 }, { 151, 500, 6 }, { 161, 600, 6 } },
 	[120] = { { 121, 100, 0 }, { 151, 300, 2 }, { 171, 400, 4 }, { 181, 500, 6 }, { 191, 600, 6 } },
 }
@@ -190,6 +210,14 @@ function Drive.step(v: any, dt: number, thr: number, steer: number, driver: Play
 	local kmh = math.abs(v.speed) * Config.KMH
 	params.FilterDescendantsInstances = { v.model, seat.Occupant and seat.Occupant.Parent or v.model }
 	local limit, road = Drive.limitAt(pos)
+	-- límites genéricos por tipo de vehículo (DGT): camiones 90 y autobuses 100 en autopista/autovía, 80 en carretera
+	if limit >= 120 and (v.kind == "truck" or v.kind == "fire" or v.kind == "tractor") then
+		limit = 90
+	elseif limit >= 120 and v.kind == "bus" then
+		limit = 100
+	elseif limit == 90 and (v.kind == "truck" or v.kind == "bus") then
+		limit = 80
+	end
 	local emergency = v.siren == true
 	local warn = ""
 	local aeb = false

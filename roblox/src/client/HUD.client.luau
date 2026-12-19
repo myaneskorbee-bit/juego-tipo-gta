@@ -785,14 +785,35 @@ examOpen = function(): boolean
 	return exam.Visible
 end
 exam.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
-exam.Position = UDim2.new(0.5, -330, 0.5, -220)
-exam.Size = UDim2.new(0, 660, 0, 440)
+exam.Position = UDim2.new(0.5, -380, 0.5, -255)
+exam.Size = UDim2.new(0, 760, 0, 510)
 exam.Visible = false
 exam.Parent = gui
 corner(exam, 14)
 local exHead = label(exam, "", UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 44), Color3.fromRGB(16, 60, 130))
-local exQ = label(exam, "", UDim2.new(0, 16, 0, 56), UDim2.new(1, -32, 0, 110), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
+-- quién examina y de qué: usuario, prueba y puesto
+local exWho = label(exam, "", UDim2.new(0, 0, 0, 46), UDim2.new(1, 0, 0, 26), Color3.fromRGB(230, 236, 246), Color3.fromRGB(16, 60, 130))
+-- imagen de la pregunta (señal dibujada) a la izquierda
+local exImg = Instance.new("Frame")
+exImg.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+exImg.Position = UDim2.new(0, 16, 0, 84)
+exImg.Size = UDim2.new(0, 170, 0, 170)
+exImg.Parent = exam
+corner(exImg, 10)
+local exArt = Instance.new("Frame")
+exArt.BackgroundTransparency = 1
+exArt.AnchorPoint = Vector2.new(0.5, 0.5)
+exArt.Position = UDim2.fromScale(0.5, 0.5)
+exArt.Size = UDim2.fromScale(0.86, 0.86)
+exArt.Parent = exImg
+local SignArt = require(Shared:WaitForChild("SignArt"))
+-- todas las preguntas con el mismo tamaño de letra (no se escala con el texto)
+local exQ = label(exam, "", UDim2.new(0, 200, 0, 84), UDim2.new(1, -216, 0, 170), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
+exQ.TextScaled = false
+exQ.TextSize = 22
 exQ.TextWrapped = true
+exQ.TextXAlignment = Enum.TextXAlignment.Left
+exQ.TextYAlignment = Enum.TextYAlignment.Top
 local exBtns = {} :: { TextButton }
 local qs = {} :: { any }
 local answers = {} :: { number }
@@ -807,7 +828,13 @@ local function drawQ()
 	if not q then
 		return
 	end
-	exQ.Text = "Pregunta " .. qi .. " de " .. #qs .. "\n" .. q[1]
+	exQ.Text = "Pregunta " .. qi .. " de " .. #qs .. "\n\n" .. q[1]
+	exArt:ClearAllChildren()
+	local img = q[4]
+	exImg.Visible = typeof(img) == "table"
+	if typeof(img) == "table" then
+		SignArt.draw(exArt, img[1], img[2])
+	end
 	for k, b in exBtns do
 		b.Text = string.char(64 + k) .. ")  " .. q[2][k]
 		b.BackgroundColor3 = if answers[qi] == k then Color3.fromRGB(31, 95, 191) else Color3.fromRGB(90, 96, 110)
@@ -818,11 +845,14 @@ local function drawQ()
 	end
 end
 for k = 1, 3 do
-	local b = button(exam, "", UDim2.new(0, 16, 0, 170 + (k - 1) * 58), UDim2.new(1, -32, 0, 50), Color3.fromRGB(90, 96, 110), function()
+	local b = button(exam, "", UDim2.new(0, 16, 0, 266 + (k - 1) * 58), UDim2.new(1, -32, 0, 50), Color3.fromRGB(90, 96, 110), function()
 		answers[qi] = k
 		drawQ()
 	end)
 	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.TextScaled = false
+	b.TextSize = 18
+	b.TextWrapped = true
 	table.insert(exBtns, b)
 end
 button(exam, "◀ Anterior", UDim2.new(0, 16, 1, -52), UDim2.new(0, 140, 0, 40), Color3.fromRGB(60, 64, 80), function()
@@ -840,14 +870,36 @@ local submit = button(exam, "Entregar examen", UDim2.new(1, -236, 1, -52), UDim2
 			all = false
 		end
 	end
-	if all or os.clock() - exStart > 600 then
-		examEv:FireServer("submit", answers)
-		exam.Visible = false
-	else
-		toast("Responde todas las preguntas (o espera 10 minutos) para poder entregar")
+	if os.clock() - exStart < 600 then
+		return
 	end
+	if not all then
+		toast("⚠️ Has dejado preguntas sin responder: cuentan como fallo")
+	end
+	examEv:FireServer("submit", answers)
+	exam.Visible = false
 end)
-local _ = submit
+-- solo se puede finalizar a partir de los 10 minutos (sin molestar al resto de la sala)
+submit.Visible = false
+-- explicación de las normas antes de empezar: hasta que no lo diga la examinadora no se puede empezar
+local brief = Instance.new("Frame")
+brief.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
+brief.Position = UDim2.new(0, 0, 0, 74)
+brief.Size = UDim2.new(1, 0, 1, -74)
+brief.ZIndex = 20
+brief.Visible = false
+brief.Active = true
+brief.Parent = exam
+corner(brief, 14)
+local briefT = label(brief, "", UDim2.new(0, 24, 0, 16), UDim2.new(1, -48, 1, -32), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
+briefT.ZIndex = 21
+briefT.TextScaled = false
+briefT.TextSize = 21
+briefT.TextWrapped = true
+briefT.TextXAlignment = Enum.TextXAlignment.Left
+briefT.TextYAlignment = Enum.TextYAlignment.Top
+local briefEnd = 0
+local warned = false
 -- solo el administrador ve este botón (y solo a él le manda el servidor la respuesta)
 local reveal = false
 local seeBtn = button(exam, "👁 Ver respuesta", UDim2.new(0, 316, 1, -52), UDim2.new(0, 112, 0, 40), Color3.fromRGB(150, 90, 20), function()
@@ -859,13 +911,19 @@ seeBtn.Visible = false
 adminReveal = function()
 	return reveal and Players.LocalPlayer:GetAttribute("Admin") == true
 end
-examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any)
+examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 	if kind == "theory" then
 		qs = a
 		answers = {}
 		qi = 1
-		exStart = os.clock()
-		exEnd = os.clock() + (b or 1800)
+		local info = if typeof(c) == "table" then c else {}
+		briefEnd = os.clock() + (info.brief or 15)
+		exStart = briefEnd
+		exEnd = briefEnd + (b or 900)
+		warned = false
+		submit.Visible = false
+		brief.Visible = true
+		exWho.Text = "👤 " .. plr.Name .. "  ·  " .. (info.test or "Teórico común") .. "  ·  " .. (info.cls or "Permiso B") .. "  ·  Puesto " .. tostring(info.desk or "-")
 		reveal = false
 		seeBtn.Visible = Players.LocalPlayer:GetAttribute("Admin") == true
 		exam.Visible = true
@@ -1004,6 +1062,22 @@ RunService.RenderStepped:Connect(function(dt)
 	if exam.Visible then
 		local left = math.max(0, exEnd - os.clock())
 		exHead.Text = string.format("JEFATURA PROVINCIAL DE TRÁFICO · Examen teórico · %02d:%02d", math.floor(left / 60), math.floor(left % 60))
+		local bl = briefEnd - os.clock()
+		brief.Visible = bl > 0
+		if bl > 0 then
+			exHead.Text = "JEFATURA PROVINCIAL DE TRÁFICO · Instrucciones del examen"
+			briefT.Text = "👩‍💼 Examinadora:\n\n"
+				.. "• Apaguen el móvil y el reloj inteligente y guárdenlos en la mochila.\n"
+				.. "• No se puede hablar ni salir de la sala hasta los 10 primeros minutos.\n"
+				.. "• Son 30 preguntas con 3 respuestas; solo una es correcta. Apto con 3 fallos como máximo.\n"
+				.. "• Tienen 15 minutos. A partir del minuto 10 pueden finalizar y salir sin molestar.\n\n"
+				.. string.format("No empiecen hasta que se lo indique…  %d", math.ceil(bl))
+		end
+		submit.Visible = os.clock() - exStart >= 600
+		if left < 120 and not warned then
+			warned = true
+			toast("⏰ Quedan 2 minutos de examen")
+		end
 	end
 	-- misión: flecha hacia el destino
 	local mp = plr:GetAttribute("MisionPos")
