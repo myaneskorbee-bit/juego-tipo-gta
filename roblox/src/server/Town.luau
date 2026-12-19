@@ -463,6 +463,7 @@ function Town.build(world: any)
 			end
 			local pr = prompt(root, "Prueba de alcoholemia", plr.DisplayName, 1.5, 10, Enum.KeyCode.Y)
 			pr.UIOffset = Vector2.new(0, -60)
+			pr.Name = "Alcoholemia"
 			pr.Triggered:Connect(function(cop)
 				if cop == plr or not Jobs.isCop(cop) then
 					return

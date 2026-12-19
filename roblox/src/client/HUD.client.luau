@@ -1046,6 +1046,28 @@ end)
 
 -- ---------------- dentro del tren: línea, próxima estación y puertas ----------------
 local PPS = game:GetService("ProximityPromptService")
+-- los avisos de "Arrestar" (R) y "Prueba de alcoholemia" (Y) son solo para agentes y nunca sobre uno mismo
+local COP_ONLY = { Arrestar = true, Alcoholemia = true }
+local function filterPrompt(pr: Instance)
+	if not pr:IsA("ProximityPrompt") or not COP_ONLY[pr.Name] then
+		return
+	end
+	local mine = plr.Character ~= nil and pr:IsDescendantOf(plr.Character)
+	local cop = plr.Team ~= nil and Config.POLICE_TEAMS[plr.Team.Name] == true
+	pr.Enabled = cop and not mine
+end
+local function refreshPrompts()
+	for _, d in workspace:GetDescendants() do
+		filterPrompt(d)
+	end
+end
+workspace.DescendantAdded:Connect(filterPrompt)
+plr:GetPropertyChangedSignal("Team"):Connect(refreshPrompts)
+plr.CharacterAdded:Connect(function()
+	task.wait(1)
+	refreshPrompts()
+end)
+task.defer(refreshPrompts)
 local trainBox = label(gui, "", UDim2.new(0.5, -250, 0, 150), UDim2.new(0, 500, 0, 44), Color3.fromRGB(200, 16, 46))
 trainBox.Visible = false
 local function trainOf(seat: Instance?): Instance?
