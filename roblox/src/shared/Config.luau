@@ -147,8 +147,13 @@ local Config = {
 		dog = "", -- perro
 		crash = "", -- choque (roblox/audio/choque.mp3)
 		belt = "", -- aviso del cinturón
+		navidad = "", -- música de Navidad (roblox/audio/musica_navidad.mp3)
+		campanada = "", -- campanada del reloj en Nochevieja (roblox/audio/campanada.mp3)
+		fireworks = "", -- fuegos artificiales (roblox/audio/fuegos_artificiales.mp3)
 	},
 }
+-- modo Navidad: "auto" (del 20 de noviembre al 7 de enero), true (siempre) o false (nunca)
+Config.NAVIDAD = "auto" :: any
 -- UserId de administradores extra (el creador del juego ya lo es siempre)
 Config.ADMINS = {} :: { number }
 

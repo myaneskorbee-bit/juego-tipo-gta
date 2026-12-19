@@ -20,6 +20,7 @@ local Town = require(script.Parent:WaitForChild("Town"))
 local Police = require(script.Parent:WaitForChild("Police"))
 local Custom = require(script.Parent:WaitForChild("Custom"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
+local Xmas = require(script.Parent:WaitForChild("Xmas"))
 local B = require(script.Parent:WaitForChild("Build"))
 
 math.randomseed(2024)
@@ -39,6 +40,10 @@ Shop.build()
 World.say = Jobs.say
 -- tus edificios reales (ServerStorage/EdificiosReales) sustituyen a las fachadas generadas
 Custom.buildings()
+-- Navidad, Nochevieja y Reyes
+Xmas.say = Jobs.say
+Xmas.pay = Jobs.pay
+Xmas.build(World, Islands)
 Jobs.access = Shop.access
 
 -- viaje rápido: junta todos los destinos
@@ -303,6 +308,7 @@ RunService.Heartbeat:Connect(function(dt)
 	Police.update(dt)
 	Exam.update(dt)
 	Shop.update(dt)
+	Xmas.update(dt)
 	-- cambio de tiempo cada 4 minutos
 	weatherT += dt
 	if weatherT > 240 then

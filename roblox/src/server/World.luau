@@ -10,6 +10,7 @@ World.lamps = {} :: { Light }
 World.carSpots = {} :: { CFrame }
 -- sitios especiales que usan otros módulos
 World.doors = {} :: { any }
+World.plaza = Vector3.zero
 World.spots = { vehicles = {} :: { { kind: string, cf: CFrame } }, jobs = {} :: { { job: string, cf: CFrame } }, jail = CFrame.new(), jailExit = CFrame.new(), vault = CFrame.new(), crossing = Vector3.zero, roadTop = 0, reserved = {} :: { any } }
 
 local G = Config.GROUND
@@ -341,6 +342,7 @@ function World.build()
 			local mid = math.floor(C.NB / 2)
 			if i == mid and j == mid then
 				-- plaza del Ayuntamiento
+				World.plaza = Vector3.new(bx, y, bz)
 				B.part(folder, Vector3.new(C.BLOCK - 10, 0.2, C.BLOCK - 10), CFrame.new(bx, y + 0.1, bz), rgb(222, 206, 170), Enum.Material.Sandstone)
 				local fu = B.part(folder, Vector3.new(3, 18, 18), CFrame.new(bx, y + 1.5, bz + 18) * CFrame.Angles(0, 0, math.pi / 2), rgb(220, 220, 225), Enum.Material.Marble)
 				fu.Shape = Enum.PartType.Cylinder

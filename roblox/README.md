@@ -78,3 +78,56 @@ El creador del juego (y, en Roblox Studio, quien lo prueba) es administrador aut
   - un vehículo oficial sin ser de ese cuerpo: 3 estrellas.
   - Al dueño le llega un aviso.
 - Patrullas automáticas: persiguen al buscado por las calles (girando en los cruces) y fuera de la ciudad van directas a por él. Salen 1, 2 o 3 patrullas según las estrellas. Si te alcanzan y estás parado o a pie, vas al calabozo.
+
+## 🎄 Modo Navidad
+- **Cuenta atrás** arriba a la derecha (pulsa en ella para ver las novedades): Navidad (25 dic), Año Nuevo y Reyes (6 ene), con la hora de España.
+- **Polo Norte** (☰ ▸ Viajar ▸ Isla Polo Norte): Papá Noel delante de su casa, el trineo con 8 renos y Rudolph volando en círculos, otro trineo aparcado para fotos, la gran montaña de regalos y nieve.
+- **Reyes Magos** en la plaza del Ayuntamiento: carpa con seguridad. Se pide cita en el mostrador (o en el panel de novedades). Cuando te toca, te avisa; pulsas «Ir ahora» y seguridad te lleva dentro. Tienes **1 minuto**: es como un cómic, eliges A/B/C/D, pides tu regalo y te haces una foto. Igual con Papá Noel en el Polo Norte.
+- **Nochevieja**: la bola del reloj del Ayuntamiento baja en los últimos 15 s, suenan las 12 campanadas (una cada 3 s) y te comes las uvas con la tecla **U**. Con las 12 uvas ganas $120. Luego fuegos artificiales.
+- **Navidad**: Papá Noel vuela sobre la plaza y deja regalos bajo el árbol ($300 cada uno). **Reyes**: $500 y lo que pediste en la carta (y carbón dulce si dijiste que te portaste «regular»).
+- `Config.NAVIDAD = "auto"` (del 20 de noviembre al 7 de enero), `true` (siempre) o `false` (nunca).
+- Como creador puedes probarlo ya: en el panel de novedades salen los botones 🧪 navidad / nochevieja / reyes, que ponen la fiesta a 20 segundos.
+
+## 🏗️ Poner tus propios edificios
+1. Al darle a ▶ Play en Studio, la salida (Output) muestra «🏗️ Parcelas de Bahía Sol…» con el nombre de cada edificio (Ayuntamiento, BANCO DEL SOL, Portal 1, Portal 2…).
+2. Diseña tu edificio (o cógelo de la Toolbox) y agrúpalo en un **Model** (Ctrl+G).
+3. Ponle de nombre exactamente el de la parcela, por ejemplo `BANCO DEL SOL`.
+4. Arrástralo a **ServerStorage** dentro de una carpeta llamada `EdificiosReales`.
+5. Al jugar, el juego quita la fachada generada, pone la tuya del mismo tamaño en el mismo sitio y **conserva el interior** (ventanillas, mostradores, telefonillo…). Los scripts que traiga el modelo se borran por seguridad.
+
+## 🚗 Poner tus propios coches
+- Carpeta `ServerStorage/CochesPropios`. Nombra el Model como el estilo (`sedan`, `deportivo`, `suv`…) o el tipo (`car`, `moto`, `truck`, `bus`, `moped`…).
+- Todos los coches, los que ya hay y los que añadas, reciben solos: conducción, luces, intermitentes, ADAS, cinturón, límites, choques, etiqueta con el tipo y el dueño, y se reducen al tamaño del carril.
+
+## 🔊 Subir los sonidos
+Roblox no deja meter mp3 dentro del archivo: hay que subirlos (Studio ▸ Ver ▸ Gestor de recursos ▸ Importar, o create.roblox.com ▸ Audio), copiar el id y pegarlo en `src/shared/Config.luau` como `"rbxassetid://NÚMERO"`.
+
+| Archivo en `roblox/audio/` | Clave en Config |
+|---|---|
+| motor_coche.mp3 | `SOUNDS.engine` |
+| motor_moto.mp3 | `SOUNDS.moto` |
+| motor_avion.mp3 | `SOUNDS.plane` |
+| claxon.mp3 | `SOUNDS.horn` |
+| sirena.mp3 | `SOUNDS.siren` |
+| choque.mp3 | `SOUNDS.crash` |
+| tren_marcha.mp3 | `SOUNDS.train` |
+| campana_paso_nivel.mp3 | `SOUNDS.crossing` |
+| campana_iglesia.mp3 | `SOUNDS.bell` |
+| lluvia.mp3 | `SOUNDS.rain` |
+| aviso_cinturon.mp3 | `SOUNDS.belt` |
+| musica_bahia_sol.mp3 | `SOUNDS.theme` |
+| musica_navidad.mp3 | `SOUNDS.navidad` |
+| campanada.mp3 | `SOUNDS.campanada` |
+| fuegos_artificiales.mp3 | `SOUNDS.fireworks` |
+| timbre_megafonia.mp3 | `PA.timbre_megafonia` |
+| tren_llegada_*.mp3, tren_salida_*.mp3, metro_*.mp3 | `PA.<nombre del archivo sin .mp3>` (por ejemplo `PA.tren_llegada_fuengirola`) |
+
+`motor_camion.mp3` es para camiones y autobuses si quieres cambiar `SOUNDS.engine` por otro distinto en el futuro.
+
+## Otras novedades de este lote
+- **Metro subterráneo** M1 y M2 (4 estaciones, nunca choca: va por su túnel a -40). Bocas de metro con la «M» en la calle.
+- **Túnel de la Sierra**: el tren pasa por dentro de una montaña.
+- Trenes más rápidos y paradas más cortas; megafonía con timbre y voz.
+- Deuda máxima de $200; al día siguiente la ayuda diaria la paga y te deja $25.
+- Choques: todos los vehículos tienen caja de choque y los coches ya no se suben unos encima de otros.
+- Cuadro de mandos más pequeño; la tecla **N** lo esconde o lo enseña.

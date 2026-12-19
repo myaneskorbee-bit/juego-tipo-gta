@@ -14,6 +14,7 @@ local roads = {} :: { RoadT }
 
 local Islands = {}
 Islands.travel = {} :: { [string]: CFrame }
+Islands.polo = nil :: any
 local folder: Folder
 local G = Config.GROUND
 local anims = {} :: { (number) -> () }
@@ -223,6 +224,7 @@ local function buildIsland(I: any)
 	elseif I.kind == "polo" then
 		-- casa de Papá Noel, árbol de Navidad, iglús, elfos, pingüinos, focas y osos polares
 		local h = c - inward * 70
+		Islands.polo = { c = c, top = top, inward = inward, house = h, r = r }
 		B.part(folder, Vector3.new(40, 18, 28), CFrame.new(h.X, top + 9, h.Z), rgb(200, 30, 40), Enum.Material.WoodPlanks)
 		B.part(folder, Vector3.new(42, 2, 30), CFrame.new(h.X, top + 19, h.Z), rgb(255, 255, 255), Enum.Material.Snow)
 		B.part(folder, Vector3.new(4, 10, 4), CFrame.new(h.X + 12, top + 24, h.Z), rgb(150, 70, 50), Enum.Material.Brick)

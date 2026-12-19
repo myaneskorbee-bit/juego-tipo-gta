@@ -1299,6 +1299,388 @@ RunService.RenderStepped:Connect(function(dt)
 end)
 heliOn = heliOn
 
+-- ---------------- modo Navidad: cuenta atrás, novedades, campanadas y visitas ----------------
+local fiestaEv = RS:WaitForChild("Fiesta") :: RemoteEvent
+local FNAME = { navidad = "🎄 Navidad", nochevieja = "🍇 Año Nuevo", reyes = "👑 Reyes", fuera = "🎄 Navidad" }
+local function serverNow(): number
+	return workspace:GetServerTimeNow()
+end
+local function hms(s: number): string
+	s = math.max(0, math.floor(s))
+	local d = math.floor(s / 86400)
+	local h = math.floor(s % 86400 / 3600)
+	local m = math.floor(s % 3600 / 60)
+	local sec = s % 60
+	if d > 0 then
+		return string.format("%dd %02d:%02d:%02d", d, h, m, sec)
+	end
+	return string.format("%02d:%02d:%02d", h, m, sec)
+end
+
+-- novedades
+local news = Instance.new("Frame")
+news.Size = UDim2.new(0, 560, 0, 470)
+news.Position = UDim2.new(0.5, -280, 0.5, -235)
+news.BackgroundColor3 = Color3.fromRGB(20, 40, 30)
+news.Visible = false
+news.ZIndex = 20
+news.Parent = gui
+corner(news, 16)
+local nst = Instance.new("UIStroke")
+nst.Color = Color3.fromRGB(240, 200, 60)
+nst.Thickness = 3
+nst.Parent = news
+label(news, "🎄 NOVEDADES DE NAVIDAD ✨", UDim2.new(0, 12, 0, 10), UDim2.new(1, -24, 0, 40), Color3.fromRGB(190, 20, 30))
+local newsTxt = label(news, "", UDim2.new(0, 12, 0, 58), UDim2.new(1, -24, 0, 250), Color3.fromRGB(245, 247, 240), Color3.fromRGB(20, 30, 20))
+newsTxt.TextScaled = false
+newsTxt.TextSize = 15
+newsTxt.TextWrapped = true
+newsTxt.TextXAlignment = Enum.TextXAlignment.Left
+newsTxt.TextYAlignment = Enum.TextYAlignment.Top
+newsTxt.Font = Enum.Font.Gotham
+newsTxt.Text = "🎅 Polo Norte (☰ ▸ Viajar ▸ Isla Polo Norte): Papá Noel, sus renos con Rudolph, el trineo volando y la gran montaña de regalos. Pide cita y habla con él 1 minuto.\n\n"
+	.. "👑 Reyes Magos en la plaza del Ayuntamiento, con seguridad. Reserva tu cita con tiempo y tendrás 1 minuto para contarles qué regalo quieres y hacerte una foto.\n\n"
+	.. "🍇 Nochevieja: campanadas en el reloj del Ayuntamiento. Cómete las 12 uvas con la tecla U (o el botón 🍇) en cada campanada.\n\n"
+	.. "🎁 El día de Navidad y el de Reyes hay regalos para todos. 🎆 Fuegos artificiales en cada fiesta.\n\n"
+	.. "🚇 Además: metro subterráneo, túnel de la sierra, megafonía con voz, choques reales e interiores del banco y del Ayuntamiento."
+local nb = {
+	{ "📅 Cita Papá Noel", function() fiestaEv:FireServer("book", "noel") end },
+	{ "📅 Cita Reyes", function() fiestaEv:FireServer("book", "reyes") end },
+	{ "✈ Ir al Polo Norte", function()
+		fiestaEv:FireServer("polo")
+		news.Visible = false
+	end },
+	{ "✈ Ir a la plaza", function()
+		fiestaEv:FireServer("plaza")
+		news.Visible = false
+	end },
+}
+for i, b in nb do
+	local col = (i - 1) % 2
+	local row = math.floor((i - 1) / 2)
+	button(news, b[1], UDim2.new(col * 0.5, 12 - col * 6, 0, 318 + row * 44), UDim2.new(0.5, -18, 0, 38), Color3.fromRGB(30, 110, 60), b[2])
+end
+local testRow = Instance.new("Frame")
+testRow.BackgroundTransparency = 1
+testRow.Position = UDim2.new(0, 12, 0, 410)
+testRow.Size = UDim2.new(1, -120, 0, 44)
+testRow.Visible = false
+testRow.Parent = news
+for i, k in { "navidad", "nochevieja", "reyes" } do
+	button(testRow, "🧪 " .. k, UDim2.new((i - 1) / 3, 2, 0, 4), UDim2.new(1 / 3, -4, 0, 34), Color3.fromRGB(90, 60, 140), function()
+		fiestaEv:FireServer("test", k)
+		news.Visible = false
+	end)
+end
+button(news, "Cerrar", UDim2.new(1, -104, 0, 414), UDim2.new(0, 92, 0, 36), RED, function()
+	news.Visible = false
+end)
+
+-- cuenta atrás (pulsa para ver las novedades)
+local cd = button(gui, "", UDim2.new(1, -182, 0, 160), UDim2.new(0, 172, 0, 46), Color3.fromRGB(160, 20, 30), function()
+	testRow.Visible = plr:GetAttribute("Admin") == true
+	news.Visible = not news.Visible
+end)
+cd.Visible = false
+local big = label(gui, "", UDim2.new(0.5, -330, 0.18, 0), UDim2.new(0, 660, 0, 110), Color3.fromRGB(20, 16, 40), Color3.fromRGB(255, 220, 120))
+big.Visible = false
+big.ZIndex = 15
+
+-- campanadas y 12 uvas
+local grapes = Instance.new("Frame")
+grapes.Size = UDim2.new(0, 460, 0, 130)
+grapes.Position = UDim2.new(0.5, -230, 0.18, 120)
+grapes.BackgroundColor3 = Color3.fromRGB(30, 16, 50)
+grapes.Visible = false
+grapes.Parent = gui
+corner(grapes, 14)
+local gTxt = label(grapes, "", UDim2.new(0, 10, 0, 8), UDim2.new(1, -20, 0, 50), Color3.fromRGB(30, 16, 50), Color3.fromRGB(200, 255, 160))
+local eaten, chime, ateThis = 0, -1, true
+local function eat()
+	if grapes.Visible and not ateThis and chime >= 0 then
+		ateThis = true
+		eaten += 1
+		gTxt.Text = string.rep("🍇", eaten) .. string.rep("⚪", 12 - eaten)
+	end
+end
+button(grapes, "🍇 Comer uva (U)", UDim2.new(0.5, -110, 0, 72), UDim2.new(0, 220, 0, 46), Color3.fromRGB(110, 40, 140), eat)
+UIS.InputBegan:Connect(function(i, gp)
+	if not gp and i.KeyCode == Enum.KeyCode.U then
+		eat()
+	end
+end)
+
+-- música navideña en lugar de la normal
+task.delay(3, function()
+	if RS:GetAttribute("FiestaOn") == true and Config.SOUNDS.navidad ~= "" then
+		local th = SoundService:FindFirstChild("MusicaBahiaSol") :: Sound?
+		if th then
+			th:Stop()
+		end
+		local s = Instance.new("Sound")
+		s.Name = "MusicaNavidad"
+		s.SoundId = Config.SOUNDS.navidad
+		s.Looped = true
+		s.Volume = 0.2
+		s.Parent = SoundService
+		s:Play()
+	end
+end)
+
+local shownFor = ""
+local nyStarted = false
+local lastChime = -1
+RunService.RenderStepped:Connect(function()
+	local on = RS:GetAttribute("FiestaOn") == true
+	local ph = RS:GetAttribute("Fiesta")
+	local T = RS:GetAttribute("FiestaT")
+	if not on or typeof(ph) ~= "string" or typeof(T) ~= "number" or ph == "fuera" then
+		cd.Visible = false
+		return
+	end
+	local rem = T - serverNow()
+	local year = RS:GetAttribute("FiestaAnio") or ""
+	cd.Visible = true
+	if rem > 0 then
+		cd.Text = (FNAME[ph] or "") .. " en\n" .. hms(rem)
+	else
+		cd.Text = if ph == "navidad" then "🎄 ¡Feliz Navidad!" elseif ph == "nochevieja" then "🎆 ¡Feliz " .. tostring(year) .. "!" else "👑 ¡Feliz día de Reyes!"
+	end
+	-- últimos 15 segundos: cuenta grande
+	if rem > 0 and rem <= 15 then
+		big.Visible = true
+		big.Text = (if ph == "nochevieja" then "🔔 Bajada de la bola · " else (FNAME[ph] or "") .. " · ") .. tostring(math.ceil(rem))
+	elseif rem <= 0 and ph ~= "nochevieja" and shownFor ~= ph .. T then
+		shownFor = ph .. T
+		big.Visible = true
+		big.Text = if ph == "navidad" then "🎄 ¡FELIZ NAVIDAD! 🎁 Regalos bajo el árbol de la plaza" else "👑 ¡HAN LLEGADO LOS REYES MAGOS! 🎁"
+		task.delay(8, function()
+			big.Visible = false
+		end)
+	elseif rem > 15 then
+		big.Visible = false
+	end
+	-- Nochevieja: 12 campanadas, una cada 3 segundos
+	if ph == "nochevieja" and rem <= 0 and rem > -36 then
+		if not nyStarted then
+			nyStarted = true
+			eaten, lastChime = 0, -1
+			grapes.Visible = true
+			big.Visible = true
+		end
+		local k = math.floor(-rem / 3)
+		if k ~= lastChime and k <= 11 then
+			lastChime = k
+			chime = k
+			ateThis = false
+			sfx(if Config.SOUNDS.campanada ~= "" then Config.SOUNDS.campanada else Config.SOUNDS.bell ~= "" and Config.SOUNDS.bell or Config.SOUNDS.chime, 1)
+			big.Text = "🔔 Campanada " .. (k + 1) .. " de 12"
+			gTxt.Text = string.rep("🍇", eaten) .. string.rep("⚪", 12 - eaten)
+		end
+	elseif nyStarted and (ph ~= "nochevieja" or rem <= -36) then
+		nyStarted = false
+		chime = -1
+		grapes.Visible = false
+		big.Visible = true
+		big.Text = "🎆 ¡FELIZ AÑO NUEVO " .. tostring(year) .. "! " .. (if eaten >= 12 then "🍇 ¡12 uvas!" else "Te has comido " .. eaten .. " de 12 uvas")
+		fiestaEv:FireServer("uvas", eaten)
+		task.delay(9, function()
+			big.Visible = false
+		end)
+	end
+end)
+
+-- aviso de turno
+local turn = Instance.new("Frame")
+turn.Size = UDim2.new(0, 420, 0, 150)
+turn.Position = UDim2.new(0.5, -210, 0.35, 0)
+turn.BackgroundColor3 = Color3.fromRGB(40, 20, 60)
+turn.Visible = false
+turn.ZIndex = 25
+turn.Parent = gui
+corner(turn, 14)
+local turnTxt = label(turn, "", UDim2.new(0, 10, 0, 10), UDim2.new(1, -20, 0, 70), Color3.fromRGB(40, 20, 60), Color3.fromRGB(255, 230, 140))
+turnTxt.TextWrapped = true
+local turnKey = ""
+button(turn, "✅ Ir ahora", UDim2.new(0, 12, 0, 92), UDim2.new(0.5, -18, 0, 44), Color3.fromRGB(30, 140, 70), function()
+	turn.Visible = false
+	fiestaEv:FireServer("go", turnKey)
+end)
+button(turn, "Pasar turno", UDim2.new(0.5, 6, 0, 92), UDim2.new(0.5, -18, 0, 44), RED, function()
+	turn.Visible = false
+	fiestaEv:FireServer("skip", turnKey)
+end)
+
+-- la visita, como un cómic: eliges qué dices y tienes 1 minuto
+local SCRIPT = {
+	reyes = {
+		{ "👑 Melchor", "¡Bienvenido/a, %s! Pasa, que los pajes ya nos han hablado de ti.", { "¡Hola, Majestades! 👋", "Hola… estoy un poco nervioso/a 😳" } },
+		{ "👑 Gaspar", "Dinos la verdad: ¿te has portado bien este año?", { "¡Sí, muy bien! 😇", "Bueno… casi siempre 😅", "Regular… 🙈" }, "portado" },
+		{ "👑 Baltasar", "¿Y qué te gustaría que te trajéramos?", { "🚗 Un coche deportivo", "🏠 Una casa en la playa", "📱 Un móvil nuevo", "🎮 Una consola" }, "regalo" },
+		{ "👑 Melchor", "¡Apuntado en la carta! ¿Algo más?", { "❤️ Salud para mi familia", "🪪 Aprobar el carnet", "No, ¡ya está!" } },
+		{ "👑 Gaspar", "¿Nos hacemos una foto juntos?", { "📸 ¡Sí, foto!", "No, gracias" }, "foto" },
+		{ "👑 Baltasar", "Por cierto… ¿ya tienes mi regalo?", { "¡Ah, sí! 🎁", "Eh… ¡se me ha olvidado! 😅" } },
+		{ "👑 Los Reyes", "¡Gracias, %s! Nos vemos la noche del 5 de enero. Deja agua para los camellos 🐪", { "👋 Despedirse" } },
+	},
+	noel = {
+		{ "🎅 Papá Noel", "¡Jo, jo, jo! ¡Hola, %s! Ven, siéntate a mi lado.", { "¡Hola, Papá Noel! 👋", "¿Eres el de verdad? 😮" } },
+		{ "🎅 Papá Noel", "Mis elfos lo apuntan todo… ¿has sido bueno/a este año?", { "¡Sí, muy bueno/a! 😇", "Bueno… casi siempre 😅", "Regular… 🙈" }, "portado" },
+		{ "🎅 Papá Noel", "¿Qué quieres que te traiga en Navidad?", { "🚗 Un coche deportivo", "🏠 Una casa en la playa", "📱 Un móvil nuevo", "🎮 Una consola" }, "regalo" },
+		{ "🎅 Papá Noel", "¡Rudolph, apúntalo! 🦌 ¿Nos hacemos una foto con los renos?", { "📸 ¡Sí, foto!", "No, gracias" }, "foto" },
+		{ "🎅 Papá Noel", "¿Me dejarás leche y galletas en Nochebuena?", { "¡Ah, sí! 🥛🍪", "¡Y zanahorias para los renos! 🥕" } },
+		{ "🎅 Papá Noel", "¡Feliz Navidad, %s! Esta noche paso volando por Bahía Sol 🛷", { "👋 Despedirse" } },
+	},
+}
+local REACT = { "¡Eso nos han contado! 😊 ", "Mmm… casi siempre está bien 😉 ", "Vaya… 🤨 aún estás a tiempo de portarte bien. " }
+local visit = Instance.new("Frame")
+visit.Size = UDim2.new(0, 640, 0, 400)
+visit.Position = UDim2.new(0.5, -320, 0.5, -200)
+visit.BackgroundColor3 = Color3.fromRGB(255, 250, 235)
+visit.Visible = false
+visit.ZIndex = 30
+visit.Parent = gui
+corner(visit, 6)
+local vst = Instance.new("UIStroke")
+vst.Thickness = 5
+vst.Color = Color3.fromRGB(20, 20, 20)
+vst.Parent = visit
+local vTitle = label(visit, "", UDim2.new(0, 10, 0, 8), UDim2.new(1, -20, 0, 34), Color3.fromRGB(120, 20, 60), Color3.fromRGB(255, 230, 140))
+local barBg = Instance.new("Frame")
+barBg.Position = UDim2.new(0, 10, 0, 46)
+barBg.Size = UDim2.new(1, -20, 0, 12)
+barBg.BackgroundColor3 = Color3.fromRGB(220, 220, 220)
+barBg.Parent = visit
+local bar = Instance.new("Frame")
+bar.Size = UDim2.fromScale(1, 1)
+bar.BackgroundColor3 = Color3.fromRGB(40, 170, 80)
+bar.Parent = barBg
+local portrait = label(visit, "", UDim2.new(0, 14, 0, 70), UDim2.new(0, 170, 0, 170), Color3.fromRGB(255, 230, 160), Color3.fromRGB(20, 20, 20))
+local pst = Instance.new("UIStroke")
+pst.Thickness = 3
+pst.Parent = portrait
+local who = label(visit, "", UDim2.new(0, 14, 0, 244), UDim2.new(0, 170, 0, 26), Color3.fromRGB(20, 20, 20), Color3.fromRGB(255, 255, 255))
+local bubble = label(visit, "", UDim2.new(0, 200, 0, 70), UDim2.new(1, -214, 0, 200), Color3.fromRGB(255, 255, 255), Color3.fromRGB(20, 20, 20))
+bubble.Font = Enum.Font.Cartoon
+bubble.TextWrapped = true
+local bst = Instance.new("UIStroke")
+bst.Thickness = 3
+bst.Parent = bubble
+local opts = Instance.new("Frame")
+opts.BackgroundTransparency = 1
+opts.Position = UDim2.new(0, 10, 0, 280)
+opts.Size = UDim2.new(1, -20, 0, 112)
+opts.Parent = visit
+local vKey, vStep, vEnds, vCam, vPicks = "", 1, 0, CFrame.new(), {} :: { [string]: any }
+local LET = { "A", "B", "C", "D" }
+local showStep: (number) -> ()
+local function photo()
+	local cam = workspace.CurrentCamera
+	local was = cam.CameraType
+	visit.Visible = false
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = vCam
+	task.wait(1.2)
+	local fl = Instance.new("Frame")
+	fl.Size = UDim2.fromScale(1, 1)
+	fl.BackgroundColor3 = Color3.new(1, 1, 1)
+	fl.ZIndex = 50
+	fl.Parent = gui
+	sfx(Config.SOUNDS.tick, 1)
+	task.wait(0.25)
+	fl:Destroy()
+	task.wait(0.8)
+	cam.CameraType = if was == Enum.CameraType.Scriptable then Enum.CameraType.Custom else was
+	toast("📸 Foto guardada en la galería de tu móvil")
+	visit.Visible = vKey ~= ""
+end
+showStep = function(n: number)
+	local sc = SCRIPT[vKey]
+	local st = sc and sc[n]
+	if not st then
+		return
+	end
+	vStep = n
+	for _, c in opts:GetChildren() do
+		c:Destroy()
+	end
+	who.Text = st[1]
+	portrait.Text = if vKey == "reyes" then "👑👑👑" else "🎅🦌"
+	local text = string.format(st[2], plr.DisplayName)
+	if n == 3 and vPicks.portado then
+		text = REACT[vPicks.portado] .. text
+	end
+	bubble.Text = text
+	sfx(Config.SOUNDS.beep, 0.2)
+	local o = st[3]
+	for i, t in o do
+		local w = 1 / #o
+		button(opts, LET[i] .. ") " .. t, UDim2.new((i - 1) * w, 3, 0, 0), UDim2.new(w, -6, 0, 52), Color3.fromRGB(60, 40, 110), function()
+			if vStep ~= n then
+				return
+			end
+			local k = st[4]
+			if k == "portado" then
+				vPicks.portado = i
+			elseif k == "regalo" then
+				vPicks.regalo = string.lower(t)
+			end
+			if k then
+				fiestaEv:FireServer("pick", vKey, vPicks)
+			end
+			if n == #sc then
+				fiestaEv:FireServer("done", vKey)
+				return
+			end
+			if k == "foto" and i == 1 then
+				task.spawn(function()
+					photo()
+					showStep(n + 1)
+				end)
+				return
+			end
+			showStep(n + 1)
+		end)
+	end
+end
+RunService.RenderStepped:Connect(function()
+	if vKey ~= "" then
+		local left = vEnds - os.clock()
+		bar.Size = UDim2.fromScale(math.clamp(left / 60, 0, 1), 1)
+		bar.BackgroundColor3 = if left < 10 then RED else Color3.fromRGB(40, 170, 80)
+		vTitle.Text = (if vKey == "reyes" then "👑 Visita a los Reyes Magos" else "🎅 Visita a Papá Noel") .. " · ⏱ " .. math.max(0, math.ceil(left)) .. " s"
+	end
+end)
+fiestaEv.OnClientEvent:Connect(function(kind: string, key: string, a: any, b: any)
+	if kind == "turn" then
+		turnKey = key
+		turnTxt.Text = "🔔 ¡Es tu turno con " .. tostring(a) .. "! Tienes 30 segundos para entrar (seguridad te acompaña)"
+		turn.Visible = true
+		sfx(Config.SOUNDS.chime, 0.8)
+		task.delay(30, function()
+			turn.Visible = false
+		end)
+	elseif kind == "lost" then
+		turn.Visible = false
+	elseif kind == "start" then
+		turn.Visible = false
+		vKey = key
+		vEnds = os.clock() + (a or 60)
+		vCam = b
+		vPicks = {}
+		visit.Visible = true
+		showStep(1)
+	elseif kind == "end" then
+		vKey = ""
+		visit.Visible = false
+	end
+end)
+task.delay(5, function()
+	if RS:GetAttribute("FiestaOn") == true then
+		testRow.Visible = plr:GetAttribute("Admin") == true
+		news.Visible = true
+	end
+end)
+
 -- bienvenida
 task.delay(2, function()
 	toast("¡Bienvenido/a a Bahía Sol! ☰ menú (M) · 📱 teléfono (P) · 🎥 cámara (V)")
