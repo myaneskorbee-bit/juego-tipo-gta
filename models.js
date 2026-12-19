@@ -476,6 +476,7 @@ const mix = (a, b, t) => new THREE.Color(a).lerp(new THREE.Color(b), t);
 for (const c of CHARACTERS) { c.img = c.id; c.h = c.g === 'f' ? 1.7 : 1.78; }
 const IMGW = { marco: [189, 170], leo: [191, 175], hugo: [197, 174], lucia: [195, 195], sara: [198, 186], alba: [193, 185] };
 const TEXC = {}; let TL = null;
+const PIV = {"marco_f":[[0.5,0.0],[0.2474,0.7969],[0.7421,0.7988],[0.3373,0.4375],[0.6525,0.4375]],"marco_b":[[0.5,0.0],[0.2029,0.7969],[0.7772,0.7988],[0.322,0.4316],[0.6688,0.4316]],"leo_f":[[0.5,0.0],[0.2298,0.8105],[0.7128,0.8125],[0.3164,0.4492],[0.625,0.4492]],"leo_b":[[0.5,0.0],[0.1762,0.8047],[0.7479,0.8047],[0.3146,0.4375],[0.6525,0.4375]],"hugo_f":[[0.5,0.0],[0.244,0.8066],[0.7031,0.8066],[0.3376,0.457],[0.6107,0.457]],"hugo_b":[[0.5,0.0],[0.1854,0.8047],[0.759,0.8047],[0.3301,0.4395],[0.6437,0.4395]],"lucia_f":[[0.5,0.0],[0.1724,0.7891],[0.6005,0.7891],[0.259,0.4668],[0.534,0.4668]],"lucia_b":[[0.5,0.0],[0.1721,0.7852],[0.6786,0.7363],[0.2692,0.4473],[0.576,0.4473]],"sara_f":[[0.5,0.0],[0.3569,0.7852],[0.7788,0.7891],[0.4144,0.4199],[0.7491,0.4199]],"sara_b":[[0.5,0.0],[0.2116,0.7852],[0.6613,0.7891],[0.3105,0.4375],[0.6271,0.4375]],"alba_f":[[0.5,0.0],[0.3433,0.7891],[0.7342,0.7891],[0.3977,0.4277],[0.741,0.4277]],"alba_b":[[0.5,0.0],[0.2046,0.7812],[0.6584,0.7852],[0.2966,0.4492],[0.6146,0.4492]]};
 function charTex(id, side) {
   const k = id + side; if (TEXC[k]) return TEXC[k];
   TL = TL || new THREE.TextureLoader();
@@ -486,16 +487,16 @@ const _m = new THREE.Matrix4(), _p = new THREE.Vector3(), _x = new THREE.Vector3
 function buildSprite(def, outfitKey) {
   const root = new THREE.Group(), H = def.h || 1.75, [wf, wb] = IMGW[def.img] || [190, 180], limbs = [];
   for (let i = 0; i < 4; i++) { const l = new THREE.Object3D(); limbs.push(l); root.add(l); }
-  // la ilustración se corta en 5 piezas: cabeza y tronco, dos brazos (que giran en el hombro) y dos piernas (en la cadera)
-  const LEG = .4, HIP = .44, SH = .74, A0 = .27, A1 = .73;
-  const PARTS = [[A0, A1, LEG, 1, 0, 0, 0], [0, A0, LEG, 1, A0 + .03, SH, 1], [A1, 1, LEG, 1, A1 - .03, SH, 2], [0, .5, 0, LEG, .5, HIP, 3], [.5, 1, 0, LEG, .5, HIP, 4]];
+  // la ilustración viene recortada en 5 piezas (chars/*_p.webp, una al lado de otra): cabeza y tronco, brazo izq. y der.
+  // (giran en el hombro) y pierna izq. y der. (giran en la cadera). PIV guarda el pivote de cada pieza (x, y desde abajo)
   const mk = (side, w, front) => {
-    const W = H * w / 512, mat = new THREE.MeshLambertMaterial({ map: charTex(def.img, side), alphaTest: .5, side: THREE.DoubleSide });
-    return PARTS.map(([u0, u1, v0, v1, pu, pv, kind]) => {
-      const g = new THREE.PlaneGeometry((u1 - u0) * W, (v1 - v0) * H), uv = g.attributes.uv;
-      for (let k = 0; k < uv.count; k++) { uv.setXY(k, u0 + uv.getX(k) * (u1 - u0), v0 + uv.getY(k) * (v1 - v0)); }
-      // el pivote queda en el origen de la pieza
-      g.translate(((u0 + u1) / 2 - pu) * W, ((v0 + v1) / 2 - pv) * H, 0);
+    const W = H * w / 512, piv = PIV[def.img + '_' + side];
+    const mat = new THREE.MeshLambertMaterial({ map: charTex(def.img, side + '_p'), alphaTest: .5, side: THREE.DoubleSide });
+    return piv.map(([pu, pv], kind) => {
+      const g = new THREE.PlaneGeometry(W, H), uv = g.attributes.uv;
+      for (let k = 0; k < uv.count; k++) uv.setX(k, (kind + uv.getX(k)) / 5);
+      // el pivote queda en el origen de la pieza; los brazos un pelín por delante del cuerpo
+      g.translate((.5 - pu) * W, (.5 - pv) * H, kind === 1 || kind === 2 ? .015 : 0);
       const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 1; m.userData = { kind, px: (pu - .5) * W, py: pv * H, front };
       return m;
     });
