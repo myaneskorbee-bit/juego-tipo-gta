@@ -38,7 +38,20 @@ export function createSfx(AC) {
     if (type === 'noise') { const s = AC.createBufferSource(); s.buffer = nb; const f = filt('lowpass', lp, 1, g); s.connect(f); s.start(t, Math.random()); s.stop(t + dur + .05); }
     else { const o = AC.createOscillator(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); o.connect(g); o.start(t); o.stop(t + dur + .05); }
   }
+  // rumor del público (plaza de toros): ruido en dos bandas que sube y baja, más palmas y gritos de ánimo
+  const crG = gain(0), crF = filt('bandpass', 520, .5, crG), crF2 = filt('bandpass', 1400, 1.2, crG); noiseSrc().connect(crF); noiseSrc().connect(crF2);
+  const voxG = gain(0), voxF = filt('bandpass', 700, 2, voxG); const vx1 = osc('sawtooth', 190, voxF), vx2 = osc('sawtooth', 247, gain(.7, voxF)), vx3 = osc('sawtooth', 311, gain(.4, voxF));
+  // reactores de avión: silbido agudo y rugido grave
+  const jetG = gain(0); noiseSrc().connect(filt('highpass', 2200, .7, jetG)); noiseSrc().connect(filt('lowpass', 220, .8, gain(1.6, jetG)));
   return {
+    jet(v) { set(jetG.gain, v * .12, .4); },
+    // v: volumen del rumor (0-1), ex: emoción (sube el tono y el volumen)
+    crowd(v, ex = 0) { set(crG.gain, v * (.05 + ex * .08), .3); set(crF.frequency, 480 + ex * 260, .4); set(crF2.frequency, 1300 + ex * 500, .4); },
+    clap(v = 1) { const n = 6 + Math.floor(Math.random() * 6); for (let i = 0; i < n; i++) setTimeout(() => burst(0, 0, .03, .05 * v * (.5 + Math.random()), 'noise', 2600 + Math.random() * 1600), Math.random() * 120); },
+    // grito de ánimo: «¡eh, toro!», «¡olé!» con varias voces desafinadas
+    shout(v = 1) { const t = AC.currentTime, b = 160 + Math.random() * 90; for (const [o, k] of [[vx1, 1], [vx2, 1.26], [vx3, 1.5]]) { o.frequency.setValueAtTime(b * k, t); o.frequency.linearRampToValueAtTime(b * k * 1.25, t + .25); o.frequency.linearRampToValueAtTime(b * k * .9, t + .7); }
+      voxG.gain.cancelScheduledValues(t); voxG.gain.setValueAtTime(0, t); voxG.gain.linearRampToValueAtTime(.05 * v, t + .06); voxG.gain.setValueAtTime(.05 * v, t + .3); voxG.gain.linearRampToValueAtTime(.06 * v, t + .4); voxG.gain.linearRampToValueAtTime(0, t + .85);
+      voxF.frequency.setValueAtTime(600, t); voxF.frequency.linearRampToValueAtTime(900, t + .35); voxF.frequency.linearRampToValueAtTime(500, t + .8); },
     // al subir al vehículo: motor de arranque + subida de vueltas
     start(k) {
       kind = k; on = true; const t = AC.currentTime;

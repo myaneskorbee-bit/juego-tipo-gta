@@ -66,8 +66,9 @@ export function createInterior(kind, seed) {
     const m = new THREE.Mesh(new THREE.BoxGeometry(.38, .22, .3), new THREE.MeshLambertMaterial({ color: s.col, emissive: s.col, emissiveIntensity: .25 }));
     const h = new THREE.Mesh(new THREE.SphereGeometry(.42, 12, 8), glow); g.add(m, h); scene.add(g); s.g = g;
   }
+  const sec = bank ? addSecurity(scene, solids, W, D / 2 - 3, false) : null;
   return {
-    scene, kind, W, D, door, spots, solids,
+    scene, kind, W, D, door, spots, solids, sec,
     spawn: { x: 0, z: D / 2 - 1.6 },
     collide(o, rad) {
       o.x = Math.max(-W / 2 + rad + .1, Math.min(W / 2 - rad - .1, o.x)); o.z = Math.max(-D / 2 + rad + .1, Math.min(D / 2 - rad - .1, o.z));
@@ -244,6 +245,9 @@ export function createVisit(kind) {
     fire: { W: 32, D: 22, floor: '#6b6f75', tile: '#62666b', wall: '#e9e1d6', bg: '#16130f', title: 'PARQUE DE BOMBEROS', tc: '#c8141e' },
     ayto: { W: 30, D: 22, floor: '#e8e0cf', tile: '#d9cfb9', wall: '#f3ead6', bg: '#1a150e', title: 'AYUNTAMIENTO DE BAHÍA SOL', tc: '#7a5a1e' },
     toros: { W: 28, D: 20, floor: '#c9a27a', tile: '#bb9268', wall: '#f4ead8', bg: '#1a120c', title: 'MUSEO TAURINO · PATIO DE CUADRILLAS', tc: '#8b1e1e' },
+    bus: { W: 28, D: 18, floor: '#b9bec4', tile: '#aeb3b9', wall: '#eef1f4', bg: '#13161b', title: 'ESTACIÓN DE AUTOBUSES', tc: '#0b7a4b' },
+    gym: { W: 36, D: 24, floor: '#5a5f66', tile: '#535860', wall: '#eef3f6', bg: '#101418', title: 'POLIDEPORTIVO · GIMNASIO Y PISCINA CUBIERTA', tc: '#e85d04' },
+    airport: { W: 44, D: 28, floor: '#d9dde2', tile: '#cdd2d8', wall: '#f2f5f8', bg: '#0f1620', title: 'AEROPUERTO INTERNACIONAL DE BAHÍA SOL', tc: '#1d4ed8' },
     museo: { W: 34, D: 24, floor: '#d8d2c8', tile: '#cfc8bc', wall: '#fbfaf6', bg: '#16161a', title: 'MUSEO DE ARTE DE BAHÍA SOL', tc: '#222' },
   }[kind];
   const { W, D } = cfg, WH = 5.2;
@@ -277,7 +281,7 @@ export function createVisit(kind) {
     box([7, 1.1, .9], [0, .55, 2.6], '#3d4f7a'); box([7.2, .06, 1.1], [0, 1.13, 2.6], '#cfd6e2', false); box([7, .5, .05], [0, 1.4, 2.2], '#9fc7d9', false);
     npc(0, 1.4, -Math.PI / 2, 'pn'); act('pol_desk', 0, 4.1, 'Hablar con el agente de guardia');
     for (const [x, z] of [[-9, -1.5], [-5, -1.5], [-9, -5.5], [-5, -5.5]]) { desk(x, z, '#4a5876'); npc(x, z + 1, -Math.PI / 2, 'pn', true); }
-    act('pol_pay', -3, 4.1, 'Pagar y borrar tu búsqueda (se entregan tus estrellas)');
+    act('pol_pay', -4.2, 3.4, 'Pagar y borrar tu búsqueda (se entregan tus estrellas)');
     // calabozos al fondo derecha
     for (let k = 0; k < 3; k++) { const x = 3 + k * 3.4; box([.15, WH, 4], [x - 1.7, WH / 2, -D / 2 + 2], '#9aa1ac'); for (let b = 0; b < 9; b++) box([.06, 2.6, .06], [x - 1.4 + b * .34, 1.3, -D / 2 + 4], '#555b66', false); box([3.3, .1, .1], [x, 2.6, -D / 2 + 4], '#555b66', false); box([2, .4, .8], [x, .3, -D / 2 + .8], '#7f6a55', false); }
     solids.push({ x0: 1, x1: W / 2, z0: -D / 2, z1: -D / 2 + 4.2 });
@@ -344,6 +348,66 @@ export function createVisit(kind) {
     act('toro_capilla', -8, 6.8, 'Entrar en la capilla de la plaza');
     npc(-2, 4, Math.PI, false); npc(6, -6, 0, false);
     label('PLAZA DE TOROS DE BAHÍA SOL', '#8b1e1e', 7, .8, [0, 4.4, -D / 2 + .18], 0);
+  } else if (kind === 'bus') {
+    // vestíbulo: taquillas, pantalla de salidas, bancos, cafetería y puertas a las dársenas
+    box([7, 1.1, .9], [-7, .55, -4], '#0b7a4b'); box([7.2, .06, 1.1], [-7, 1.13, -4], '#e8f3ec', false); for (let k = 0; k < 3; k++) { box([.06, 1.2, .9], [-9.3 + k * 2.3, 1.75, -4], '#9fc7d9', false); npc(-9.3 + k * 2.3 + 1.1, -5.3, Math.PI / 2, false); }
+    label('TAQUILLAS · BILLETES', '#0b7a4b', 4, .55, [-7, 3.2, -4.5], 0);
+    act('bus_ticket', -7, -2.2, 'Comprar un billete de autobús a los pueblos');
+    const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 384; extra.push(['bscr', scr]);
+    const st = new THREE.CanvasTexture(scr); st.colorSpace = THREE.SRGBColorSpace; const sm = plane(6, 2.2, [4, 4, -D / 2 + .2], 0, new THREE.MeshBasicMaterial({ map: st })); extra.push(['bscrT', st]);
+    box([6.3, 2.5, .12], [4, 4, -D / 2 + .12], '#111', false);
+    act('bus_board', 4, -D / 2 + 3.4, 'Mirar la pantalla de salidas');
+    for (const z of [0, 3]) for (const x of [-3, 3, 9]) { box([3.4, .45, .7], [x, .25, z], '#2f4f45'); box([3.4, .6, .1], [x, .75, z + .35], '#2f4f45', false); }
+    npc(-3, 0, -Math.PI / 2, false, true); npc(9.6, 3, -Math.PI / 2, false, true); npc(3.5, 0, -Math.PI / 2, false, true); npc(1, 5.5, 0, false);
+    box([.9, 1.9, .7], [W / 2 - .6, .95, -1], '#c8141e'); box([.9, 1.9, .7], [W / 2 - .6, .95, .2], '#2a6fd1');
+    box([3.6, 1.1, 1.2], [W / 2 - 3, .55, 5], '#7a5a3a'); box([3.7, .06, 1.3], [W / 2 - 3, 1.13, 5], '#e2ddd3', false); npc(W / 2 - 3, 4, Math.PI / 2, false);
+    act('bus_cafe', W / 2 - 3, 6.8, 'Cafetería: tomar un café ($1)');
+    for (let k = 0; k < 4; k++) { box([2.2, 2.6, .08], [-10 + k * 6.6, 1.3, -D / 2 + .15], '#9fc7d9', false); label('DÁRSENA ' + (k + 1), '#0b7a4b', 2, .3, [-10 + k * 6.6, 2.75, -D / 2 + .2], 0); }
+    plant(-W / 2 + 1, D / 2 - 1.4);
+  } else if (kind === 'gym') {
+    // izquierda: gimnasio (cintas, bicis, pesas, bancos y espejos); derecha: piscina cubierta tras un cristal
+    for (let k = 0; k < 4; k++) { const x = -15 + k * 2.4; box([1, .25, 2.2], [x, .15, -9], '#222'); box([1, 1.3, .12], [x, .9, -10], '#333', false); box([.9, .4, .1], [x, 1.5, -9.95], '#111', false); }
+    act('gym_run', -11.4, -6.8, 'Correr en la cinta');
+    for (let k = 0; k < 3; k++) { const x = -15 + k * 2.4; box([.5, .9, 1.4], [x, .45, -4], '#e85d04'); cyl(.35, .1, [x, .95, -4.3], '#111', false); }
+    act('gym_bike', -12.6, -2, 'Pedalear en la bicicleta estática');
+    box([4, 2, .5], [-4.5, 1, -D / 2 + .5], '#2a2d33'); for (let k = 0; k < 6; k++) cyl(.12 + k * .02, .25, [-6 + k * .6, 1.4, -D / 2 + .85], '#111', false);
+    for (const x of [-7, -3]) { box([.5, .45, 1.8], [x, .3, -5], '#3a3d44'); box([2.2, .06, .06], [x, 1.2, -5.6], '#aaa', false); cyl(.3, .08, [x - 1.1, 1.2, -5.6], '#111', false); cyl(.3, .08, [x + 1.1, 1.2, -5.6], '#111', false); }
+    act('gym_weights', -5, -2.8, 'Levantar pesas en el banco');
+    plane(10, 2.4, [-11, 1.6, -D / 2 + .17], 0, new THREE.MeshLambertMaterial({ color: '#cfe3ee' }));
+    npc(-15, -9, Math.PI / 2, false); npc(-7, -5.2, 0, false); npc(-12.6, -4, -Math.PI / 2, false, true);
+    box([.15, 3, D - 6], [1, 1.5, -2], '#bfe2f2', true); // cristal
+    // piscina cubierta 25 m (escala) con calles
+    const PX0 = 3.5, PX1 = W / 2 - 1.2, PZ0 = -D / 2 + 1.5, PZ1 = 5;
+    box([PX1 - PX0 + 1.2, .3, PZ1 - PZ0 + 1.2], [(PX0 + PX1) / 2, .15, (PZ0 + PZ1) / 2], '#e9eef2', false);
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(PX1 - PX0, PZ1 - PZ0), new THREE.MeshLambertMaterial({ color: '#2fa6d9', transparent: true, opacity: .88 })); water.rotation.x = -Math.PI / 2; water.position.set((PX0 + PX1) / 2, .32, (PZ0 + PZ1) / 2); scene.add(water); extra.push(['water', water]);
+    for (let k = 1; k < 6; k++) box([PX1 - PX0, .05, .06], [(PX0 + PX1) / 2, .34, PZ0 + k * (PZ1 - PZ0) / 6], k % 2 ? '#e63946' : '#f2c200', false);
+    solids.push({ x0: PX0 - .3, x1: PX1 + .3, z0: PZ0 - .3, z1: PZ1 + .3 });
+    box([.8, .1, 2.2], [PX0 - .9, .9, -2], '#2a6fd1', false); for (const s of [-1, 1]) box([.06, 1, .06], [PX0 - .4, .5, -2 + s * .3], '#ccc', false);
+    act('gym_swim', (PX0 + PX1) / 2, PZ1 + 1.6, 'Nadar unos largos en la piscina cubierta');
+    for (const x of [6, 10, 14]) { box([1.6, .3, .7], [x, .2, 8], '#fff'); }
+    npc(9, 8.2, -Math.PI / 2, false); npc(PX1 - 1, PZ1 + 1, Math.PI, false);
+    label('PISCINA CUBIERTA', '#2a6fd1', 4, .5, [(PX0 + PX1) / 2, 4.4, -D / 2 + .18], 0); label('GIMNASIO', '#e85d04', 3, .5, [-9, 4.4, -D / 2 + .18], 0);
+    box([4, 1.1, .9], [-W / 2 + 4, .55, 7], '#e85d04'); npc(-W / 2 + 4, 6, Math.PI / 2, false); act('gym_desk', -W / 2 + 4, 8.6, 'Recepción: abono del polideportivo');
+  } else if (kind === 'airport') {
+    // zona pública: mostradores de facturación con cintas; control de seguridad en medio; zona de embarque con puertas
+    for (let k = 0; k < 5; k++) { const x = -16 + k * 4.2; box([3, 1.05, .9], [x, .52, 6.5], '#1d4ed8'); box([3.1, .06, 1], [x, 1.08, 6.5], '#e8eef8', false); box([1.2, .35, 1.6], [x + 1, .2, 5.4], '#2a2d33', false); label('FACTURACIÓN ' + (k + 1), '#1d4ed8', 2.2, .32, [x, 2.4, 6.1], 0); npc(x - .4, 5.6, Math.PI / 2, false); }
+    act('air_checkin', -7.6, 8.3, 'Facturar la maleta y sacar la tarjeta de embarque');
+    const scr = document.createElement('canvas'); scr.width = 1024; scr.height = 384; extra.push(['bscr', scr]);
+    const st = new THREE.CanvasTexture(scr); st.colorSpace = THREE.SRGBColorSpace; plane(7, 2.6, [11, 3.3, 7.6], Math.PI, new THREE.MeshBasicMaterial({ map: st })); extra.push(['bscrT', st]);
+    box([7.3, 2.9, .2], [11, 3.3, 7.75], '#111', false); cyl(.15, 2, [11, 1, 7.75], '#555');
+    act('air_board_look', 11, 5.6, 'Mirar el panel de salidas');
+    npc(-12, 9, -Math.PI / 2, false); npc(4, 9.5, Math.PI, false); npc(14, 10, -Math.PI / 2, false);
+    // zona de embarque
+    for (let g = 0; g < 4; g++) { const x = -15 + g * 10; box([4.4, 2.8, .1], [x, 1.4, -D / 2 + .15], '#8fc3e6', false); label('PUERTA ' + String.fromCharCode(65 + g) + (g + 1), '#1d4ed8', 2.4, .45, [x, 3.3, -D / 2 + .2], 0);
+      box([2.4, 1.05, .8], [x + 3.2, .52, -D / 2 + 2], '#2a2d33'); npc(x + 3.2, -D / 2 + 1.3, Math.PI / 2, false);
+      for (const z of [-6, -3.5]) { box([5, .45, .7], [x, .25, z], '#3b4a63'); box([5, .6, .1], [x, .75, z + .35], '#3b4a63', false); } }
+    npc(-15, -6, -Math.PI / 2, false, true); npc(-4, -3.5, -Math.PI / 2, false, true); npc(6, -6, -Math.PI / 2, false, true); npc(16, -3.5, -Math.PI / 2, false, true); npc(-10, -9, 0, false);
+    act('air_gate', -15 + 3.2, -D / 2 + 3.6, 'Puerta A1: embarcar en el vuelo panorámico ($20)');
+    // tienda libre de impuestos y cafetería
+    box([6, 1.2, 3], [W / 2 - 4, .6, -2], '#c9a24b'); label('TIENDA LIBRE DE IMPUESTOS', '#c9a24b', 4.5, .5, [W / 2 - .2, 3, -2], -Math.PI / 2); act('air_shop', W / 2 - 4, .4, 'Mirar la tienda libre de impuestos');
+    box([5, 1.1, 1.2], [-W / 2 + 4, .55, -3], '#7a5a3a'); npc(-W / 2 + 4, -4.2, Math.PI / 2, false); act('air_cafe', -W / 2 + 4, -1.2, 'Cafetería: tomar algo antes de volar ($2)');
+    // ventanal con vistas a la pista
+    plane(W - 1, 2.4, [0, 3.9, -D / 2 + .16], 0, new THREE.MeshBasicMaterial({ color: '#9cc9ec' }));
   } else if (kind === 'museo') {
     // salas con tabiques, cuadros con cartela, esculturas sobre peanas y bancos
     box([.3, 4, 8], [-6, 2, -4], cfg.wall); box([.3, 4, 8], [6, 2, -4], cfg.wall);
@@ -362,15 +426,33 @@ export function createVisit(kind) {
     npc(-3, 5, Math.PI, false); npc(4, -1, 0, false); npc(-10, -2, Math.PI / 2, false); npc(9, 0, -Math.PI / 2, false);
     label('SALA 1 · PINTURA DE LA ISLA', '#222', 4.4, .5, [0, 4.6, -D / 2 + .18], 0);
   }
+  const sec = (kind === 'police' || kind === 'ayto') ? addSecurity(scene, solids, W, D / 2 - 3.4) : kind === 'airport' ? addSecurity(scene, solids, W, 1.5) : null;
   scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
   const it = {
-    scene, kind, W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, acts, npcs, spawn: { x: 0, z: D / 2 - 2 }, visit: true, title: cfg.title,
+    scene, kind, W, D, door: { x: 0, z: D / 2 - .8 }, spots: [], solids, acts, npcs, spawn: { x: 0, z: sec && kind !== 'airport' ? D / 2 - 1.3 : D / 2 - 2 }, visit: true, title: cfg.title, sec,
     collide(o, rad) {
       o.x = Math.max(-W / 2 + rad + .3, Math.min(W / 2 - rad - .3, o.x)); o.z = Math.max(-D / 2 + rad + .5, Math.min(D / 2 - rad - .1, o.z));
       for (const q of solids) { if (o.x > q.x0 && o.x < q.x1 && o.z > q.z0 && o.z < q.z1) { const m = [o.x - q.x0, q.x1 - o.x, o.z - q.z0, q.z1 - o.z], i = m.indexOf(Math.min(...m)); if (i === 0) o.x = q.x0; else if (i === 1) o.x = q.x1; else if (i === 2) o.z = q.z0; else o.z = q.z1; } }
     },
-    tick(t) { for (const [k, m] of extra) if (k === 'spin') m.rotation.y = t * .4; },
+    tick(t) { for (const [k, m] of extra) { if (k === 'spin') m.rotation.y = t * .4; if (k === 'water') m.material.opacity = .84 + Math.sin(t * 2) * .04; } },
   };
-  for (const [k, v] of extra) if (k === 'mons') it.mons = v;
+  for (const [k, v] of extra) { if (k === 'mons') it.mons = v; if (k === 'bscr') it.bscr = v; if (k === 'bscrT') it.bscrT = v; }
   return it;
+}
+
+// control de seguridad en la entrada: arco detector de metales, vallas a los lados, cinta de rayos X y bandeja
+export function addSecurity(scene, solids, W, z, belt = true) {
+  const P = [], box = (sz, p, col, solid = true) => { P.push(part(new THREE.BoxGeometry(...sz), col, { p })); if (solid) solids.push({ x0: p[0] - sz[0] / 2 - .15, x1: p[0] + sz[0] / 2 + .15, z0: p[2] - sz[2] / 2 - .15, z1: p[2] + sz[2] / 2 + .15 }); };
+  // vallas: sólo se puede pasar por el arco
+  box([W / 2 - 1.1, 1, .12], [-(W / 2 + 1.1) / 2, .5, z], '#9aa1ac'); box([W / 2 - 1.1, 1, .12], [(W / 2 + 1.1) / 2, .5, z], '#9aa1ac');
+  for (let x = -W / 2 + 1; x < W / 2; x += 2) if (Math.abs(x) > 1.4) box([.08, 1.05, .08], [x, .52, z], '#5a6068', false);
+  // arco
+  box([.22, 2.3, .5], [-.95, 1.15, z], '#d8dce3', false); box([.22, 2.3, .5], [.95, 1.15, z], '#d8dce3', false); box([2.12, .3, .5], [0, 2.35, z], '#d8dce3', false);
+  box([.24, .6, .52], [-.95, 1.6, z], '#2a2d33', false);
+  if (belt) { box([.9, .8, 3], [-2.4, .4, z], '#3a3d44'); box([.95, .05, 3], [-2.4, .82, z], '#15171a', false); box([1, .9, 1], [-2.4, 1.1, z], '#c9ccd1', false); box([.7, .5, .02], [-2.4, 1.1, z + .51], '#111', false); }
+  box([.8, .75, .6], [-2.4, .38, z + 2.1], '#7a7f87'); box([.6, .06, .4], [-2.4, .78, z + 2.1], '#2a6fd1', false); // mesa con bandeja
+  box([.8, .75, .6], [2.4, .38, z - 1.2], '#7a7f87');
+  scene.add(new THREE.Mesh(mergeG(P), new THREE.MeshLambertMaterial({ vertexColors: true })));
+  const light = new THREE.Mesh(new THREE.BoxGeometry(.3, .12, .3), new THREE.MeshBasicMaterial({ color: '#30d158' })); light.position.set(0, 2.58, z); scene.add(light);
+  return { z, light, tray: { x: -2.4, z: z + 2.9 }, guard: { x: 2.0, z: z - .5, a: Math.PI / 2 } };
 }
