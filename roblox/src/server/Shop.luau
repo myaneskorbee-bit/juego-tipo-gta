@@ -44,6 +44,10 @@ local function ownsPass(plr: Player, id: number): boolean
 	return ok and res == true
 end
 
+function Shop.dataOf(plr: Player): any
+	return data[plr]
+end
+Shop.houseInfo = nil :: ((Player) -> any)?
 -- estado que ve el menú del jugador
 local function push(plr: Player)
 	local d = data[plr]
@@ -56,8 +60,9 @@ local function push(plr: Player)
 		local trial = d.trial[j.key]
 		table.insert(jobs, { key = j.key, icon = j.icon, tier = j.tier, price = j.price, robux = j.robux or 0, pay = j.pay, owned = owned, trialLeft = if typeof(trial) == "number" then math.max(0, math.floor(trial - os.time())) else -1 })
 	end
-	ev:FireClient(plr, "state", { cars = d.cars, jobs = jobs, char = d.char, robuxMoney = Config.ROBUX_MONEY })
+	ev:FireClient(plr, "state", { cars = d.cars, jobs = jobs, char = d.char, robuxMoney = Config.ROBUX_MONEY, inv = d.inv, house = if Shop.houseInfo then Shop.houseInfo(plr) else nil })
 end
+Shop.push = push
 
 -- ¿puede entrar en esta profesión?
 function Shop.access(plr: Player, j: any): (boolean, string?)
@@ -230,6 +235,8 @@ function Shop.load(plr: Player)
 	d.trial = d.trial or {}
 	d.char = d.char or 0
 	d.color = d.color or 1
+	d.inv = d.inv or {}
+	d.furniture = d.furniture or {}
 	data[plr] = d
 	local m = money(plr)
 	if m then
@@ -276,7 +283,7 @@ local function spawnCar(plr: Player, key: string, color: number)
 	d.color = color
 	local look = root.CFrame.LookVector
 	local pos = root.Position + look * 12 + Vector3.new(0, 3, 0)
-	local kind = if key == "moto" then "moto" else "car"
+	local kind = if key == "moto" or key == "pickup" or key == "van" or key == "bike" or key == "scooter" then key else "car"
 	local v = Cars.spawn(kind, CFrame.lookAt(pos, pos + Vector3.new(look.X, 0, look.Z)), rgb(p[2], p[3], p[4]), key, { max = info.max, acc = info.acc, name = info.name .. " de " .. plr.DisplayName })
 	v.owner = plr
 	myCar[plr] = v

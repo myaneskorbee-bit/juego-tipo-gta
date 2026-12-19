@@ -144,7 +144,8 @@ task.spawn(function()
 	local m = ls:WaitForChild("Dinero") :: IntValue
 	local st = ls:WaitForChild("Estrellas") :: IntValue
 	local function upd()
-		money.Text = "$" .. m.Value
+		money.Text = if m.Value < 0 then "DEUDA −$" .. -m.Value else "$" .. m.Value
+		money.TextColor3 = if m.Value < 0 then Color3.fromRGB(255, 90, 90) else Color3.fromRGB(120, 230, 140)
 		stars.Text = if st.Value > 0 then string.rep("★", st.Value) .. " BUSCADO" else ""
 		stars.Visible = st.Value > 0
 	end
@@ -471,7 +472,14 @@ for _, t in { { "🆘", "112" }, { "💬", "msg" }, { "📷", "cam" }, { "📻",
 		showApp(t[2])
 	end)
 end
+local examOpen = function(): boolean
+	return false
+end
 local function togglePhone()
+	if examOpen() then
+		toast("📝 Durante el examen no puedes usar el móvil")
+		return
+	end
 	phone.Visible = not phone.Visible
 	phoneEv:FireServer("open", phone.Visible)
 	if phone.Visible then
@@ -503,8 +511,8 @@ local state: any = { cars = {}, jobs = {}, char = 0 }
 local menu = Instance.new("Frame")
 menu.BackgroundColor3 = Color3.fromRGB(20, 16, 34)
 menu.BackgroundTransparency = 0.05
-menu.Position = UDim2.new(0.5, -320, 0.5, -230)
-menu.Size = UDim2.new(0, 640, 0, 460)
+menu.Position = UDim2.new(0.5, -360, 0.5, -240)
+menu.Size = UDim2.new(0, 720, 0, 480)
 menu.Visible = false
 menu.Parent = gui
 corner(menu, 16)
@@ -518,7 +526,7 @@ mTabs.Position = UDim2.new(0, 10, 0, 46)
 mTabs.Size = UDim2.new(1, -20, 0, 36)
 mTabs.Parent = menu
 local mtl = Instance.new("UIGridLayout")
-mtl.CellSize = UDim2.new(1 / 6, -4, 1, 0)
+mtl.CellSize = UDim2.new(1 / 8, -4, 1, 0)
 mtl.CellPadding = UDim2.new(0, 4, 0, 0)
 mtl.Parent = mTabs
 local body = Instance.new("Frame")
@@ -644,6 +652,53 @@ showTab = function(tab: string)
 				veh:FireServer("adas", a[1])
 			end)
 		end
+	elseif tab == "casa" then
+		mTitle.Text = "🏠 Mi casa"
+		local houseEv = RS:WaitForChild("House") :: RemoteEvent
+		local sf = grid(UDim2.new(1 / 3, -6, 0, 48))
+		local hi = state.house or {}
+		if hi.has then
+			button(sf, "🚪 Ir a mi casa", UDim2.new(), UDim2.new(), Color3.fromRGB(42, 157, 85), function()
+				houseEv:FireServer("go")
+				menu.Visible = false
+			end)
+			button(sf, if hi.open then "🔒 Cerrar a visitas" else "🔓 Abrir a visitas", UDim2.new(), UDim2.new(), Color3.fromRGB(31, 95, 191), function()
+				houseEv:FireServer("open")
+			end)
+			button(sf, "🏷️ Vender ($" .. math.floor(Config.HOUSE_PRICE / 2) .. ")", UDim2.new(), UDim2.new(), RED, function()
+				houseEv:FireServer("sell")
+			end)
+			for _, p in Players:GetPlayers() do
+				if p ~= plr then
+					button(sf, "🎁 Regalar a " .. p.DisplayName, UDim2.new(), UDim2.new(), Color3.fromRGB(150, 60, 160), function()
+						houseEv:FireServer("give", p.Name)
+					end)
+				end
+			end
+		else
+			local l = label(sf, "Aún no tienes casa. Ve a cualquier edificio de la ciudad y pulsa U en el telefonillo para comprar un piso ($" .. Config.HOUSE_PRICE .. ")", UDim2.new(), UDim2.new(), Color3.fromRGB(30, 26, 50))
+			l.TextWrapped = true
+		end
+		for _, n in hi.visits or {} do
+			button(sf, "🏡 Visitar a " .. n, UDim2.new(), UDim2.new(), Color3.fromRGB(230, 140, 0), function()
+				houseEv:FireServer("visit", n)
+				menu.Visible = false
+			end)
+		end
+	elseif tab == "super" then
+		mTitle.Text = "🛒 Supermercado y mochila"
+		local houseEv = RS:WaitForChild("House") :: RemoteEvent
+		local sf = grid(UDim2.new(0.25, -6, 0, 48))
+		for i, it in Config.SUPER do
+			button(sf, it[1] .. " · $" .. it[2], UDim2.new(), UDim2.new(), if it[3] then Color3.fromRGB(150, 60, 160) else Color3.fromRGB(42, 157, 85), function()
+				houseEv:FireServer("buy", i)
+			end)
+		end
+		for name, n in state.inv or {} do
+			button(sf, "🎒 " .. name .. " ×" .. n .. " (usar)", UDim2.new(), UDim2.new(), Color3.fromRGB(60, 64, 80), function()
+				houseEv:FireServer("use", name)
+			end)
+		end
 	elseif tab == "ayuda" then
 		mTitle.Text = "❓ Cómo se juega"
 		for _, c in body:GetChildren() do
@@ -660,10 +715,11 @@ showTab = function(tab: string)
 			.. "• Luces L (posición → cruce → carretera) · intermitentes Q / E · warning Z · cinturón B · claxon G · sirena F · crucero C · helicóptero R sube / T baja.\n"
 			.. "• Para conducir necesitas el permiso (B coche, A moto, C camión, D autobús): pide cita en la Jefatura de Tráfico, aprueba el teórico (30 preguntas) y el práctico.\n"
 			.. "• Normas: respeta los límites (señal redonda), semáforos, cinturón, distancia de seguridad, nada de móvil conduciendo. Las multas quitan dinero y puntos.\n"
+			.. "• Pasajero: J · maletero: K · comprar piso: U en el telefonillo · la policía hace la prueba de alcoholemia con Y. Si bebes, no conduzcas.\n"
 			.. "• P abre el teléfono (112, mensajes, fotos, radio y tele) · M abre este menú · H ayuda."
 	end
 end
-for _, t in { { "🗺️ Viajar", "viajar" }, { "💼 Trabajos", "trabajos" }, { "🚗 Coches", "coches" }, { "🎭 Personajes", "personajes" }, { "⚙️ Ajustes", "ajustes" }, { "❓ Ayuda", "ayuda" } } do
+for _, t in { { "🗺️ Viajar", "viajar" }, { "💼 Trabajos", "trabajos" }, { "🚗 Coches", "coches" }, { "🎭 Personajes", "personajes" }, { "🏠 Casa", "casa" }, { "🛒 Súper", "super" }, { "⚙️ Ajustes", "ajustes" }, { "❓ Ayuda", "ayuda" } } do
 	button(mTabs, t[1], UDim2.new(), UDim2.new(), Color3.fromRGB(50, 40, 80), function()
 		shopEv:FireServer("refresh")
 		showTab(t[2])
@@ -685,10 +741,14 @@ shopEv.OnClientEvent:Connect(function(kind: string, a: any)
 				showTab("coches")
 			elseif string.find(t, "personaje") then
 				showTab("personajes")
+			elseif string.find(t, "Mi casa") then
+				showTab("casa")
+			elseif string.find(t, "Supermercado") then
+				showTab("super")
 			end
 		end
 	elseif kind == "open" then
-		openMenu(if a == "coches" then "coches" else "viajar")
+		openMenu(if a == "coches" or a == "super" then a else "viajar")
 	end
 end)
 
@@ -721,6 +781,9 @@ end)
 -- ---------------- examen teórico ----------------
 local examEv = RS:WaitForChild("Exam") :: RemoteEvent
 local exam = Instance.new("Frame")
+examOpen = function(): boolean
+	return exam.Visible
+end
 exam.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
 exam.Position = UDim2.new(0.5, -330, 0.5, -220)
 exam.Size = UDim2.new(0, 660, 0, 440)
@@ -736,6 +799,9 @@ local answers = {} :: { number }
 local qi = 1
 local exEnd = 0
 local exStart = 0
+local adminReveal: () -> boolean = function()
+	return false
+end
 local function drawQ()
 	local q = qs[qi]
 	if not q then
@@ -745,6 +811,10 @@ local function drawQ()
 	for k, b in exBtns do
 		b.Text = string.char(64 + k) .. ")  " .. q[2][k]
 		b.BackgroundColor3 = if answers[qi] == k then Color3.fromRGB(31, 95, 191) else Color3.fromRGB(90, 96, 110)
+		if adminReveal() and q[3] == k then
+			b.Text ..= "   ✔ CORRECTA"
+			b.BackgroundColor3 = Color3.fromRGB(42, 157, 85)
+		end
 	end
 end
 for k = 1, 3 do
@@ -778,6 +848,17 @@ local submit = button(exam, "Entregar examen", UDim2.new(1, -236, 1, -52), UDim2
 	end
 end)
 local _ = submit
+-- solo el administrador ve este botón (y solo a él le manda el servidor la respuesta)
+local reveal = false
+local seeBtn = button(exam, "👁 Ver respuesta", UDim2.new(0, 316, 1, -52), UDim2.new(0, 112, 0, 40), Color3.fromRGB(150, 90, 20), function()
+	reveal = not reveal
+	drawQ()
+end)
+seeBtn.TextScaled = true
+seeBtn.Visible = false
+adminReveal = function()
+	return reveal and Players.LocalPlayer:GetAttribute("Admin") == true
+end
 examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 	if kind == "theory" then
 		qs = a
@@ -785,11 +866,20 @@ examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any)
 		qi = 1
 		exStart = os.clock()
 		exEnd = os.clock() + (b or 1800)
+		reveal = false
+		seeBtn.Visible = Players.LocalPlayer:GetAttribute("Admin") == true
 		exam.Visible = true
+		menu.Visible = false
+		if phone.Visible then
+			phone.Visible = false
+			phoneEv:FireServer("open", false)
+		end
 		drawQ()
 	elseif kind == "result" then
 		exam.Visible = false
 		toast(if a then "✅ APTO en el teórico (" .. b .. " fallos)" else "❌ NO APTO (" .. b .. " fallos)")
+	elseif kind == "cancel" then
+		exam.Visible = false
 	elseif kind == "practical" then
 		toast(if a then "🪪 ¡APTO en el práctico!" else "❌ NO APTO en el práctico: " .. tostring(b))
 	end
@@ -815,6 +905,9 @@ rain.Rate = 0
 rain.Parent = rainPart
 local cc = Instance.new("ColorCorrectionEffect")
 cc.Parent = Lighting
+local blur = Instance.new("BlurEffect")
+blur.Size = 0
+blur.Parent = Lighting
 local rainSound: Sound? = nil
 
 -- ---------------- teclas ----------------
@@ -824,6 +917,10 @@ UIS.InputBegan:Connect(function(i, gp)
 		return
 	end
 	local k = i.KeyCode
+	if exam.Visible and (k == Enum.KeyCode.M or k == Enum.KeyCode.P or k == Enum.KeyCode.H) then
+		toast("📝 Durante el examen no puedes usar el móvil ni el menú")
+		return
+	end
 	if k == Enum.KeyCode.M then
 		if menu.Visible then
 			menu.Visible = false
@@ -857,6 +954,21 @@ UIS.InputEnded:Connect(function(i)
 		veh:FireServer("alt", 0)
 	end
 end)
+
+-- ---------------- dentro del tren: línea, próxima estación y puertas ----------------
+local PPS = game:GetService("ProximityPromptService")
+local trainBox = label(gui, "", UDim2.new(0.5, -250, 0, 150), UDim2.new(0, 500, 0, 44), Color3.fromRGB(200, 16, 46))
+trainBox.Visible = false
+local function trainOf(seat: Instance?): Instance?
+	local x = seat
+	while x and x ~= workspace do
+		if x:IsA("Model") and string.sub(x.Name, 1, 5) == "Tren " then
+			return x
+		end
+		x = x.Parent
+	end
+	return nil
+end
 
 -- ---------------- cada fotograma ----------------
 local sendT, parkT, thunderT = 0, 0, 10
@@ -913,6 +1025,15 @@ RunService.RenderStepped:Connect(function(dt)
 	-- vehículo
 	local h = ch and ch:FindFirstChildOfClass("Humanoid")
 	local s = h and h.SeatPart
+	local tm = trainOf(s)
+	if tm then
+		trainBox.Visible = true
+		trainBox.Text = tostring(tm:GetAttribute("Linea") or "") .. " · Vía " .. tostring(tm:GetAttribute("Via") or "") .. " · " .. tostring(tm:GetAttribute("Estado") or "")
+		PPS.Enabled = false
+	else
+		trainBox.Visible = false
+		PPS.Enabled = true
+	end
 	if s and s:IsA("VehicleSeat") then
 		seatNow = s
 		dash.Visible = true
@@ -985,6 +1106,13 @@ RunService.RenderStepped:Connect(function(dt)
 	elseif not raining and rainSound then
 		rainSound:Destroy()
 		rainSound = nil
+	end
+	-- si has bebido: la vista se nubla y se balancea
+	local alc = plr:GetAttribute("Alcohol")
+	local al = if typeof(alc) == "number" then alc else 0
+	blur.Size = math.clamp(al * 30, 0, 14)
+	if al > 0.2 then
+		cam.CFrame = cam.CFrame * CFrame.Angles(0, 0, math.sin(os.clock() * 1.3) * al * 0.08)
 	end
 	cc.Brightness = math.max(0, cc.Brightness - dt * 2)
 	cc.Saturation = if raining then -0.2 else 0

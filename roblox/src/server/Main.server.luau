@@ -16,6 +16,7 @@ local Places = require(script.Parent:WaitForChild("Places"))
 local Country = require(script.Parent:WaitForChild("Country"))
 local Exam = require(script.Parent:WaitForChild("Exam"))
 local Shop = require(script.Parent:WaitForChild("Shop"))
+local Town = require(script.Parent:WaitForChild("Town"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local B = require(script.Parent:WaitForChild("Build"))
 
@@ -23,6 +24,7 @@ math.randomseed(2024)
 World.build()
 Islands.build(World)
 Places.build(World)
+Town.build(World)
 Country.build(World, Islands)
 Exam.build(World)
 Rail.build()
@@ -33,6 +35,9 @@ Jobs.access = Shop.access
 
 -- viaje rápido: junta todos los destinos
 for k, v in Places.travel do
+	Islands.travel[k] = v
+end
+for k, v in Town.travel do
 	Islands.travel[k] = v
 end
 for k, v in Country.travel do
@@ -88,6 +93,7 @@ local function fine(plr: Player, amount: number, pts: number, why: string)
 	end
 end
 Drive.fine = fine
+Town.fine = fine
 Drive.ecall = function(plr)
 	Jobs.emergency(plr, "ambulancia")
 	Jobs.say(plr, "🆘 eCall: tu coche ha avisado al 112 por el accidente")
@@ -137,6 +143,20 @@ local function setup(plr: Player)
 	m.Name = "Dinero"
 	m.Value = 100
 	m.Parent = ls
+	-- administrador: el creador del juego (o quien esté en Config.ADMINS). Conduce sin carnet y ve las respuestas del teórico
+	local admin = table.find(Config.ADMINS, plr.UserId) ~= nil
+	pcall(function()
+		if game:GetService("RunService"):IsStudio() then
+			admin = true
+		elseif game.CreatorType == Enum.CreatorType.User then
+			admin = admin or plr.UserId == game.CreatorId
+		else
+			admin = admin or plr:GetRankInGroup(game.CreatorId) >= 255
+		end
+	end)
+	if admin then
+		plr:SetAttribute("Admin", true)
+	end
 	Jobs.setup(plr)
 	Shop.load(plr)
 end
@@ -222,6 +242,7 @@ RunService.Heartbeat:Connect(function(dt)
 	Islands.update(dt, drivers, Jobs.say, Jobs.pay)
 	Places.update(dt, Cars.input)
 	Country.update(dt, drivers)
+	Town.update(dt, drivers)
 	Exam.update(dt)
 	Shop.update(dt)
 	-- cambio de tiempo cada 4 minutos

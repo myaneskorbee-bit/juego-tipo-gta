@@ -30,6 +30,10 @@ local SPEC = {
 	swat = { size = Vector3.new(7, 1.5, 17), hover = 2.4, max = 115, acc = 34, turn = 1.4, name = "Furgón SWAT" },
 	moto = { size = Vector3.new(2.2, 1, 7), hover = 1.7, max = 130, acc = 50, turn = 2.3, name = "Moto" },
 	boat = { size = Vector3.new(8, 1.5, 20), hover = 1.4, max = 90, acc = 30, turn = 1.3, name = "Lancha" },
+	pickup = { size = Vector3.new(6.4, 1.3, 15), hover = 2.3, max = 110, acc = 34, turn = 1.5, name = "Pickup" },
+	van = { size = Vector3.new(6.8, 1.4, 15), hover = 2.3, max = 100, acc = 28, turn = 1.4, name = "Furgoneta adaptada" },
+	bike = { size = Vector3.new(1.4, 0.8, 5), hover = 1.2, max = 30, acc = 16, turn = 2.4, name = "Bicicleta" },
+	scooter = { size = Vector3.new(1.4, 0.6, 4), hover = 0.9, max = 23, acc = 18, turn = 2.6, name = "Patinete eléctrico" },
 	tractor = { size = Vector3.new(6, 1.4, 10), hover = 2.6, max = 45, acc = 20, turn = 1.6, name = "Tractor" },
 	heli = { size = Vector3.new(6, 2, 20), hover = 2.6, max = 110, acc = 30, turn = 1.6, name = "Helicóptero" },
 }
@@ -52,8 +56,9 @@ end
 Cars.SPEC = SPEC
 
 -- piezas de la carrocería, pegadas al chasis (sirve también para los coches que circulan solos)
-function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: string?): { BasePart }
+function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: string?, full: boolean?): ({ BasePart }, any)
 	local lights = {}
+	local extra: any = { pass = {} }
 	local function add(size: Vector3, x: number, y: number, z: number, col: Color3, mat: Enum.Material?): Part
 		local p = B.part(m, size, ch.CFrame * CFrame.new(x, y, z), col, mat, false)
 		p.Massless = true
@@ -74,9 +79,9 @@ function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: s
 		local lg = add(Vector3.new(0.1, s * 0.8, s), x, y, z, color)
 		B.sign(lg, Enum.NormalId.Right, "BS", color, color, true)
 	end
-	if kind == "car" or kind == "police" or kind == "taxi" or kind == "guardia" then
+	if kind == "car" or kind == "police" or kind == "taxi" or kind == "guardia" or kind == "pickup" then
 		local bodyC = if kind == "police" or kind == "taxi" then rgb(245, 245, 245) elseif kind == "guardia" then rgb(28, 92, 58) else color
-		local st = style or "berlina"
+		local st = if kind == "pickup" then "pickup" else style or "berlina"
 		local roofH, roofL, low = 1.9, 6.4, 0
 		if st == "suv" then
 			roofH, roofL = 2.6, 8
@@ -86,13 +91,88 @@ function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: s
 			roofH, roofL, low = 1.2, 4.4, -0.5
 		elseif st == "utilitario" then
 			roofH, roofL = 2.1, 7
+		elseif st == "pickup" then
+			roofH, roofL = 2.4, 5
 		end
+		local cz = if st == "pickup" then -1.6 else 0.8
 		add(Vector3.new(6.4, 1.8, 13.4), 0, 1.2 + low, 0, bodyC, Enum.Material.SmoothPlastic)
-		add(Vector3.new(5.8, roofH, roofL), 0, 2.1 + low + roofH / 2, 0.8, bodyC, Enum.Material.SmoothPlastic)
-		local gl = add(Vector3.new(5.9, roofH * 0.72, roofL + 0.1), 0, 2.1 + low + roofH / 2 + 0.05, 0.8, glassC, Enum.Material.Glass)
-		gl.Transparency = 0.25
+		if not full then
+			add(Vector3.new(5.8, roofH, roofL), 0, 2.1 + low + roofH / 2, cz, bodyC, Enum.Material.SmoothPlastic)
+			local gl = add(Vector3.new(5.9, roofH * 0.72, roofL + 0.1), 0, 2.1 + low + roofH / 2 + 0.05, cz, glassC, Enum.Material.Glass)
+			gl.Transparency = 0.25
+		else
+			-- habitáculo hueco: techo, pilares, lunas (normales o tintadas) e interior completo
+			local H = roofH + 1.2
+			local yb = 2.1 + low
+			local front, back = cz - roofL / 2, cz + roofL / 2
+			local tinted = math.random() < 0.4
+			local gc = if tinted then rgb(25, 28, 34) else rgb(190, 215, 235)
+			local gt = if tinted then 0.35 else 0.7
+			add(Vector3.new(5.9, 0.3, roofL), 0, yb + H, cz, bodyC, Enum.Material.SmoothPlastic)
+			for _, px in { -2.8, 2.8 } do
+				for _, pz in { front, back } do
+					add(Vector3.new(0.3, H, 0.3), px, yb + H / 2, pz, bodyC, Enum.Material.SmoothPlastic)
+				end
+			end
+			local ws = add(Vector3.new(5.4, H - 0.2, 0.15), 0, yb + H / 2, front, rgb(190, 215, 235), Enum.Material.Glass)
+			ws.Transparency = 0.75
+			for _, g in { add(Vector3.new(5.4, H - 0.2, 0.15), 0, yb + H / 2, back, gc, Enum.Material.Glass), add(Vector3.new(0.15, H - 0.4, roofL - 0.4), -2.85, yb + H / 2, cz, gc, Enum.Material.Glass), add(Vector3.new(0.15, H - 0.4, roofL - 0.4), 2.85, yb + H / 2, cz, gc, Enum.Material.Glass) } do
+				g.Transparency = gt
+			end
+			-- salpicadero, volante y retrovisores
+			add(Vector3.new(5.4, 0.9, 1), 0, yb + 0.45, front + 0.6, rgb(30, 30, 34), Enum.Material.SmoothPlastic)
+			local scr = add(Vector3.new(1.2, 0.7, 0.1), 0.6, yb + 1.1, front + 0.95, rgb(20, 60, 90), Enum.Material.Neon)
+			scr.Transparency = 0.2
+			local wheel = add(Vector3.new(0.2, 1.2, 1.2), -1.3, yb + 1.1, front + 1.3, rgb(25, 25, 25), Enum.Material.SmoothPlastic)
+			wheel.Shape = Enum.PartType.Cylinder
+			wheel.CFrame = ch.CFrame * CFrame.new(-1.3, yb + 1.1, front + 1.3) * CFrame.Angles(0, math.pi / 2, 0) * CFrame.Angles(0, 0, 0.35)
+			local rm = add(Vector3.new(0.9, 0.3, 0.08), 0, yb + H - 0.4, front + 0.4, rgb(220, 230, 240), Enum.Material.Glass)
+			rm.Reflectance = 0.8
+			for _, sx in { -1, 1 } do
+				add(Vector3.new(0.6, 0.12, 0.2), sx * 3.25, yb + 0.7, front + 0.4, bodyC, Enum.Material.SmoothPlastic)
+				local sm = add(Vector3.new(0.25, 0.55, 0.8), sx * 3.6, yb + 0.75, front + 0.4, bodyC, Enum.Material.SmoothPlastic)
+				local mg = add(Vector3.new(0.05, 0.45, 0.7), sx * 3.6, yb + 0.75, front + 0.82, rgb(220, 230, 240), Enum.Material.Glass)
+				mg.Reflectance = 0.8
+				local _ = sm
+			end
+			-- asientos (delanteros y banqueta trasera)
+			local seatC = if tinted then rgb(30, 30, 34) else rgb(120, 90, 70)
+			local fz = front + 2.4
+			local rz = math.min(back - 0.9, fz + 2.6)
+			for _, sp in { { -1.3, fz }, { 1.3, fz }, { -1.3, rz }, { 1.3, rz } } do
+				add(Vector3.new(2, 0.5, 1.8), sp[1], yb - 0.05, sp[2], seatC, Enum.Material.Fabric)
+				add(Vector3.new(2, 2.2, 0.4), sp[1], yb + 1, sp[2] + 1, seatC, Enum.Material.Fabric)
+			end
+			extra.driver = CFrame.new(-1.3, yb + 0.6, fz)
+			for _, sp in { { 1.3, fz }, { -1.3, rz }, { 1.3, rz } } do
+				if st ~= "deportivo" and st ~= "super" or sp[2] == fz then
+					table.insert(extra.pass, CFrame.new(sp[1], yb + 0.6, sp[2]))
+				end
+			end
+			-- maletero (o caja de la pickup)
+			if st == "pickup" then
+				for _, bx in { -3.05, 3.05 } do
+					add(Vector3.new(0.3, 1.6, 6), bx, yb + 0.8, 3.6, bodyC, Enum.Material.SmoothPlastic)
+				end
+				add(Vector3.new(6.4, 1.6, 0.3), 0, yb + 0.8, 6.6, bodyC, Enum.Material.SmoothPlastic)
+				add(Vector3.new(5.8, 0.1, 6), 0, yb + 0.02, 3.6, rgb(40, 40, 44), Enum.Material.DiamondPlate)
+			else
+				local lid = B.part(m, Vector3.new(6, 0.25, math.max(1, 6.7 - back)), ch.CFrame, bodyC, Enum.Material.SmoothPlastic, false)
+				lid.Massless = true
+				lid.CanCollide = false
+				lid.Name = "Maletero"
+				local hingeZ = back
+				local w = Instance.new("Weld")
+				w.Part0 = ch
+				w.Part1 = lid
+				w.C0 = CFrame.new(0, yb + 0.12, hingeZ)
+				w.C1 = CFrame.new(0, 0, -lid.Size.Z / 2)
+				w.Parent = lid
+				extra.trunk = { lid = lid, weld = w, base = w.C0 }
+			end
+		end
 		if st == "deportivo" or st == "super" then
-			add(Vector3.new(6, 0.25, 1.4), 0, 2.6 + low, 6.2, rgb(20, 20, 20), Enum.Material.SmoothPlastic) -- alerón
+			add(Vector3.new(6, 0.25, 1.4), 0, 2.4 + low, 6.6, rgb(20, 20, 20), Enum.Material.SmoothPlastic) -- alerón
 			add(Vector3.new(6.5, 0.3, 13.5), 0, 0.35 + low, 0, rgb(20, 20, 22), Enum.Material.SmoothPlastic)
 		end
 		if kind == "taxi" then
@@ -121,6 +201,40 @@ function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: s
 			B.sign(sg, Enum.NormalId.Right, "POLICÍA", rgb(31, 59, 153), rgb(255, 255, 255))
 		end
 		logo(3.25, 1.3, if kind == "police" or kind == "guardia" then -3.6 else 1, 1.1)
+	elseif kind == "van" then
+		-- furgoneta adaptada (PMR): rampa trasera, techo alto y símbolo de accesibilidad
+		add(Vector3.new(6.8, 2, 15), 0, 1.4, 0, color, Enum.Material.SmoothPlastic)
+		add(Vector3.new(6.8, 5.6, 11), 0, 4.9, 2, color, Enum.Material.SmoothPlastic)
+		add(Vector3.new(6.6, 3, 4), 0, 3.8, -5.5, color, Enum.Material.SmoothPlastic)
+		local gl = add(Vector3.new(6.7, 1.6, 3.6), 0, 4.3, -5.6, glassC, Enum.Material.Glass)
+		gl.Transparency = 0.25
+		for _, z in { -1, 3, 6 } do
+			local w = add(Vector3.new(6.85, 1.4, 2.4), 0, 5.6, z, glassC, Enum.Material.Glass)
+			w.Transparency = 0.3
+		end
+		local ramp = add(Vector3.new(4, 0.2, 3), 0, 1.6, 8.6, rgb(120, 124, 130), Enum.Material.DiamondPlate)
+		ramp.CFrame = ch.CFrame * CFrame.new(0, 0.6, 8.8) * CFrame.Angles(0.3, 0, 0)
+		local sg = add(Vector3.new(0.1, 2, 2), 3.46, 4.6, 2, rgb(31, 95, 191))
+		B.sign(sg, Enum.NormalId.Right, "♿", rgb(31, 95, 191), rgb(255, 255, 255))
+		wheels(3.3, { -4.6, 4.6 }, 1.4)
+		logo(3.45, 2.4, -5, 1.1)
+		for _, sp in { { 1.5, -4.5 }, { -1.4, 1 }, { 1.4, 1 }, { -1.4, 4 }, { 1.4, 4 } } do
+			table.insert(extra.pass, CFrame.new(sp[1], 2.6, sp[2]))
+		end
+	elseif kind == "bike" or kind == "scooter" then
+		local bike = kind == "bike"
+		local fr = add(Vector3.new(0.3, 0.3, if bike then 3.6 else 3), 0, if bike then 1.8 else 0.5, 0, color, Enum.Material.Metal)
+		local _ = fr
+		add(Vector3.new(0.25, if bike then 2.6 else 3.4, 0.25), 0, if bike then 2.4 else 2, -1.6, color, Enum.Material.Metal)
+		add(Vector3.new(2, 0.2, 0.2), 0, if bike then 3.6 else 3.6, -1.7, rgb(30, 30, 30), Enum.Material.SmoothPlastic)
+		if bike then
+			add(Vector3.new(0.8, 0.3, 1.2), 0, 2.9, 1, rgb(30, 30, 30), Enum.Material.Fabric)
+			add(Vector3.new(0.25, 1.2, 0.25), 0, 2.3, 1, color, Enum.Material.Metal)
+		end
+		for _, z in { -1.8, 1.8 } do
+			local w = add(Vector3.new(0.25, if bike then 2.6 else 1.2, if bike then 2.6 else 1.2), 0, if bike then 0.6 else -0.1, z, rgb(20, 20, 22), Enum.Material.SmoothPlastic)
+			w.Shape = Enum.PartType.Cylinder
+		end
 	elseif kind == "ambulance" or kind == "swat" then
 		local amb = kind == "ambulance"
 		local bc = if amb then rgb(250, 250, 250) else rgb(26, 26, 30)
@@ -252,7 +366,7 @@ function Cars.body(m: Model, ch: BasePart, kind: string, color: Color3, style: s
 		local sg = add(Vector3.new(0.1, 1.4, 12), 2.56, 3.2, 4, rgb(245, 245, 245))
 		B.sign(sg, Enum.NormalId.Right, "BAHÍA SOL AIR", rgb(245, 245, 245), rgb(200, 16, 46))
 	end
-	return lights
+	return lights, extra
 end
 
 local function sound(parent: Instance, id: string, looped: boolean, vol: number): Sound?
@@ -282,10 +396,13 @@ local function makeVehicle(parent: Instance, cf: CFrame, kind: string, color: Co
 	ch.Name = "Chasis"
 	ch.CustomPhysicalProperties = PhysicalProperties.new(0.7, 0, 0, 100, 1)
 	m.PrimaryPart = ch
-	local lights = Cars.body(m, ch, kind, color, style)
+	local lights, extra = Cars.body(m, ch, kind, color, style, true)
 	local seat = Instance.new("VehicleSeat")
 	seat.Size = Vector3.new(2, 1, 2)
-	local seatPos = if kind == "plane" then CFrame.new(0, 3.2, -15) elseif kind == "moto" then CFrame.new(0, 2.6, 0.6) elseif kind == "heli" then CFrame.new(-1.3, 2.2, -6) elseif kind == "boat" then CFrame.new(0, 2.6, -1) elseif kind == "ambulance" or kind == "swat" then CFrame.new(-1.5, 2.6, -5) elseif kind == "tractor" then CFrame.new(0, 4.4, 2) elseif kind == "bus" then CFrame.new(-2, 2.6, -11.5) elseif kind == "truck" or kind == "fire" then CFrame.new(-1.6, 2.6, -sp.size.Z / 2 + 3) else CFrame.new(-1.3, 2.4, 1)
+	local seatPos = if kind == "plane" then CFrame.new(0, 3.2, -15) elseif kind == "moto" then CFrame.new(0, 2.6, 0.6) elseif kind == "heli" then CFrame.new(-1.3, 2.2, -6) elseif kind == "boat" then CFrame.new(0, 2.6, -1) elseif kind == "ambulance" or kind == "swat" then CFrame.new(-1.5, 2.6, -5) elseif kind == "tractor" then CFrame.new(0, 4.4, 2) elseif kind == "van" then CFrame.new(-1.5, 2.6, -4.5) elseif kind == "bike" then CFrame.new(0, 3.3, 1) elseif kind == "scooter" then CFrame.new(0, 1.2, 0.4) elseif kind == "bus" then CFrame.new(-2, 2.6, -11.5) elseif kind == "truck" or kind == "fire" then CFrame.new(-1.6, 2.6, -sp.size.Z / 2 + 3) else CFrame.new(-1.3, 2.4, 1)
+	if extra and extra.driver then
+		seatPos = extra.driver
+	end
 	seat.CFrame = cf * seatPos
 	seat.Color = rgb(30, 30, 30)
 	seat.Massless = true
@@ -316,11 +433,62 @@ local function makeVehicle(parent: Instance, cf: CFrame, kind: string, color: Co
 			end
 		end)
 	end)
+	-- asientos de pasajeros (se va dentro del coche) y maletero
+	if extra and #extra.pass > 0 then
+		local ps = {}
+		for _, pc in extra.pass do
+			local s = Instance.new("Seat")
+			s.Size = Vector3.new(1.8, 0.4, 1.8)
+			s.CFrame = cf * pc
+			s.Transparency = 1
+			s.Massless = true
+			s.CanCollide = false
+			s.Parent = m
+			B.weld(ch, s)
+			table.insert(ps, s)
+		end
+		local pp = Instance.new("ProximityPrompt")
+		pp.ActionText = "Subir de pasajero"
+		pp.ObjectText = sp.name
+		pp.KeyboardKeyCode = Enum.KeyCode.J
+		pp.MaxActivationDistance = 12
+		pp.RequiresLineOfSight = false
+		pp.UIOffset = Vector2.new(0, 70)
+		pp.Parent = ch
+		pp.Triggered:Connect(function(plr: Player)
+			local h = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+			if not h or h.SeatPart then
+				return
+			end
+			for _, s in ps do
+				if not s.Occupant then
+					s:Sit(h)
+					return
+				end
+			end
+		end)
+	end
+	if extra and extra.trunk then
+		local tk = extra.trunk
+		local open = false
+		local tp = Instance.new("ProximityPrompt")
+		tp.ActionText = "Abrir maletero"
+		tp.ObjectText = sp.name
+		tp.KeyboardKeyCode = Enum.KeyCode.K
+		tp.MaxActivationDistance = 9
+		tp.RequiresLineOfSight = false
+		tp.Parent = tk.lid
+		tp.Triggered:Connect(function()
+			open = not open
+			tk.weld.C0 = if open then tk.base * CFrame.Angles(-1.2, 0, 0) else tk.base
+			tp.ActionText = if open then "Cerrar maletero" else "Abrir maletero"
+		end)
+	end
 	local a0 = Instance.new("Attachment")
 	a0.Parent = ch
 	local lv = Instance.new("LinearVelocity")
 	lv.Attachment0 = a0
-	lv.MaxForce = if kind == "plane" or kind == "bus" or kind == "truck" or kind == "fire" or kind == "boat" or kind == "heli" or kind == "swat" or kind == "ambulance" then 600000 else 200000
+	lv.MaxForce = if kind == "plane" or kind == "bus" or kind == "truck" or kind == "fire" or kind == "boat" or kind == "heli" or kind == "swat" or kind == "ambulance" or kind == "van" then 600000 elseif kind == "bike" or kind == "scooter" then 60000 else 200000
 	lv.RelativeTo = Enum.ActuatorRelativeTo.World
 	lv.VectorVelocity = Vector3.zero
 	lv.Parent = ch
@@ -489,16 +657,18 @@ function Cars.update(dt: number)
 				thr, steer = inp.thr, inp.steer
 			end
 			-- hace falta el permiso de conducir de su clase (B coche, A moto, C camión, D autobús) y tener puntos
-			if driver and Drive.ROAD_KINDS[c.kind] and not c.school then
-				local noPts = (driver:GetAttribute("Licencia") or 1) <= 0
+			if driver and (Drive.ROAD_KINDS[c.kind] or Drive.PERMIT[c.kind]) and not c.school then
+				local noPts = (driver:GetAttribute("Licencia") or 1) <= 0 and not driver:GetAttribute("Admin")
 				local noPermit = not Drive.hasPermit(driver, c.kind)
+				-- se puede conducir sin carnet, pero cada 90 s que te muevas te cae una multa (el dinero puede quedar en negativo: deuda)
 				if noPts or noPermit then
-					thr = 0
 					c.permitMsg = (c.permitMsg or 0) - dt
-					if c.permitMsg <= 0 then
-						c.permitMsg = 6
+					if c.permitMsg <= 0 and math.abs(thr) > 0.1 then
+						c.permitMsg = 90
 						local need = Drive.PERMIT[c.kind] or "B"
-						RS.Notify:FireClient(driver, if noPts then "🚫 Has perdido todos los puntos: permiso retirado. Recupéralo en la Jefatura de Tráfico" else "🪪 Necesitas el permiso " .. need .. ". Sácatelo en la Jefatura Provincial de Tráfico (menú ▸ Viajar)")
+						if Drive.fine then
+							Drive.fine(driver, 500, 0, if noPts then "Conducir con el permiso retirado por pérdida de puntos" else "Conducir sin el permiso " .. need .. (if need == "P" then " (piloto)" else "") .. ". Sácatelo en la Jefatura Provincial de Tráfico")
+						end
 					end
 				end
 			end

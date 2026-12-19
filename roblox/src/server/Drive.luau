@@ -20,7 +20,7 @@ Drive.isNight = function(): boolean
 	return t < 7 or t > 19.5
 end
 
-local ROAD_KINDS = { tractor = true, car = true, police = true, taxi = true, guardia = true, ambulance = true, swat = true, truck = true, fire = true, bus = true, moto = true }
+local ROAD_KINDS = { pickup = true, van = true, tractor = true, car = true, police = true, taxi = true, guardia = true, ambulance = true, swat = true, truck = true, fire = true, bus = true, moto = true }
 Drive.ROAD_KINDS = ROAD_KINDS
 local G = Config.GROUND
 local C = Config.CITY
@@ -71,10 +71,10 @@ function Drive.speedFine(kmh: number, limit: number): (number, number)
 	return f, pts
 end
 -- permiso que hace falta para cada vehículo
-Drive.PERMIT = { car = "B", police = "B", taxi = "B", guardia = "B", ambulance = "B", swat = "B", tractor = "B", moto = "A", truck = "C", fire = "C", bus = "D" }
+Drive.PERMIT = { pickup = "B", van = "B", car = "B", police = "B", taxi = "B", guardia = "B", ambulance = "B", swat = "B", tractor = "B", moto = "A", truck = "C", fire = "C", bus = "D", plane = "P", heli = "P" }
 function Drive.hasPermit(plr: Player, kind: string): boolean
 	local need = Drive.PERMIT[kind]
-	if not need then
+	if not need or plr:GetAttribute("Admin") then
 		return true
 	end
 	local p = plr:GetAttribute("Permisos")

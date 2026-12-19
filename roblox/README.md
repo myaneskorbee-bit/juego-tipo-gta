@@ -46,3 +46,13 @@ El código está en `src/` y se puede sincronizar con [Rojo](https://rojo.space)
 3. Pega el número de cada pase en `pass` dentro de `src/shared/Config.luau`, en la parte de JOBS. Precios sugeridos: 149, 249 y 199 Robux.
 4. Para vender dinero del juego, crea **productos para desarrolladores** y pega sus números en `ROBUX_MONEY`.
 5. Para que se guarde la partida, activa en Studio: Configuración del juego > Seguridad > "Permitir acceso de Studio a los servicios de API".
+
+## Administrador
+
+El creador del juego (y, en Roblox Studio, quien lo prueba) es administrador automáticamente:
+
+- Conduce cualquier vehículo sin carnet y sin perder el permiso por puntos. Si quiere sacarse el carnet, el teórico se le da por válido hasta con 9 fallos (al resto de jugadores, 3 como máximo). El práctico lo tiene que hacer y pagar igual que todos.
+- Los demás jugadores pueden conducir sin carnet, pero cada 90 s reciben una multa de $500; el dinero puede quedar en negativo (deuda).
+- Permisos: A moto, B coche, C camión, D autobús y P piloto (avión y helicóptero). Cada práctico tiene tasa: A $150, B $200, C $400, D $500, P $900.
+- En el examen teórico ve el botón **👁 Ver respuesta**, que marca la respuesta correcta. El servidor solo manda las respuestas al administrador; el resto de jugadores necesita aprobar el teórico y el práctico.
+- Para añadir más administradores, pon su UserId en `Config.ADMINS` (`src/shared/Config.luau`).

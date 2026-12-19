@@ -26,6 +26,46 @@ local function posAt(r: number, s: number): (Vector3, Vector3, Vector3)
 end
 
 local stations = {} :: { { name: string, a: number } }
+-- paneles de "próximos trenes" de cada andén: se actualizan cada segundo
+local boards = {} :: { { st: number, track: number, rows: { TextLabel } } }
+local GAME_MIN = 20 -- 1 minuto de juego = 20 segundos reales
+
+local function board(parent: Instance, cf: CFrame, st: number, track: number, name: string)
+	local p = B.part(parent, Vector3.new(0.4, 4.4, 12), cf, rgb(18, 20, 26), Enum.Material.SmoothPlastic)
+	B.part(parent, Vector3.new(0.3, 3, 0.3), cf * CFrame.new(0, 3.6, 0), rgb(80, 84, 90), Enum.Material.Metal)
+	local rows = {}
+	for _, face in { Enum.NormalId.Left, Enum.NormalId.Right } do
+		local g = Instance.new("SurfaceGui")
+		g.Face = face
+		g.CanvasSize = Vector2.new(600, 220)
+		g.LightInfluence = 0
+		g.Parent = p
+		local head = Instance.new("TextLabel")
+		head.Size = UDim2.new(1, 0, 0, 50)
+		head.BackgroundColor3 = RED
+		head.BorderSizePixel = 0
+		head.TextColor3 = WHITE
+		head.Font = Enum.Font.GothamBlack
+		head.TextScaled = true
+		head.Text = "  " .. name .. " · Vía " .. track .. " · Próximos trenes"
+		head.TextXAlignment = Enum.TextXAlignment.Left
+		head.Parent = g
+		for k = 1, 3 do
+			local l = Instance.new("TextLabel")
+			l.Position = UDim2.new(0, 10, 0, 50 + (k - 1) * 56)
+			l.Size = UDim2.new(1, -20, 0, 52)
+			l.BackgroundTransparency = 1
+			l.TextColor3 = Color3.fromRGB(255, 190, 40)
+			l.Font = Enum.Font.Code
+			l.TextScaled = true
+			l.TextXAlignment = Enum.TextXAlignment.Left
+			l.Text = ""
+			l.Parent = g
+			table.insert(rows, l)
+		end
+	end
+	table.insert(boards, { st = st, track = track, rows = rows })
+end
 
 local function buildTrack(folder: Instance)
 	local N = 280
@@ -62,7 +102,7 @@ local function arcBox(folder: Instance, sc: number, half: number, r0: number, r1
 	end
 end
 
-local function buildStation(folder: Instance, name: string, a: number)
+local function buildStation(folder: Instance, name: string, a: number, idx: number)
 	local st = Instance.new("Model")
 	st.Name = "Estación " .. name
 	st.Parent = folder
@@ -104,6 +144,56 @@ local function buildStation(folder: Instance, name: string, a: number)
 			local logo = B.part(st, Vector3.new(0.4, 4.5, 5.6), CFrame.lookAt(pos2, pos2 + t), WHITE, Enum.Material.SmoothPlastic)
 			B.sign(logo, Enum.NormalId.Left, "BAHÍA SOL", WHITE, RED, true)
 			B.sign(logo, Enum.NormalId.Right, "BAHÍA SOL", WHITE, RED, true)
+			-- dos paneles de próximos trenes en el andén y otro en el acceso de la calle
+			for _, ds in { -32, 32 } do
+				local pb, tb = posAt(R, sc + ds)
+				local qb = pb.Unit * (r + side * 11)
+				local posb = Vector3.new(qb.X, FY + 6.5, qb.Z)
+				board(st, CFrame.lookAt(posb, posb + tb), idx, k, name)
+			end
+			local qe = p.Unit * (e1 + side * 6)
+			local pose = Vector3.new(qe.X, 8, qe.Z)
+			board(st, CFrame.lookAt(pose, pose + t), idx, k, name)
+		end
+		-- señales del andén: número de vía grande, líneas que paran, aviso de no cruzar y salida
+		do
+			for _, ds in { -48, 48 } do
+				local pv, tv = posAt(R, sc + ds)
+				local qv = pv.Unit * (r + side * 9)
+				local posv = Vector3.new(qv.X, FY + 8, qv.Z)
+				local via = B.part(st, Vector3.new(0.4, 3.4, 3.4), CFrame.lookAt(posv, posv + tv), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
+				B.sign(via, Enum.NormalId.Left, tostring(k), rgb(16, 60, 130), WHITE)
+				B.sign(via, Enum.NormalId.Right, tostring(k), rgb(16, 60, 130), WHITE)
+				local ln = B.part(st, Vector3.new(0.4, 1.6, 8), CFrame.lookAt(posv, posv + tv) * CFrame.new(0, -2.6, 0), WHITE, Enum.Material.SmoothPlastic)
+				local ids = {}
+				for _, L in Config.LINES do
+					table.insert(ids, L.id)
+				end
+				B.sign(ln, Enum.NormalId.Left, table.concat(ids, " · "), WHITE, rgb(16, 60, 130))
+				B.sign(ln, Enum.NormalId.Right, table.concat(ids, " · "), WHITE, rgb(16, 60, 130))
+			end
+			local pw, tw = posAt(R, sc - 60)
+			local qw = pw.Unit * (r + side * 18)
+			local posw = Vector3.new(qw.X, FY + 4, qw.Z)
+			local warn = B.part(st, Vector3.new(0.3, 3, 5), CFrame.lookAt(posw, posw + tw), rgb(255, 210, 0), Enum.Material.SmoothPlastic)
+			B.sign(warn, Enum.NormalId.Left, "⚠ PROHIBIDO CRUZAR LAS VÍAS", rgb(255, 210, 0), DARK)
+			B.sign(warn, Enum.NormalId.Right, "⚠ PROHIBIDO CRUZAR LAS VÍAS", rgb(255, 210, 0), DARK)
+			local px, tx = posAt(R, sc + 60)
+			local qx = px.Unit * (r + side * 18)
+			local posx = Vector3.new(qx.X, FY + 8, qx.Z)
+			local exit = B.part(st, Vector3.new(0.3, 1.6, 6), CFrame.lookAt(posx, posx + tx), rgb(20, 140, 60), Enum.Material.Neon)
+			B.sign(exit, Enum.NormalId.Left, "🚪 SALIDA · CALLE", rgb(20, 140, 60), WHITE)
+			B.sign(exit, Enum.NormalId.Right, "🚪 SALIDA · CALLE", rgb(20, 140, 60), WHITE)
+			-- tótem de entrada desde la calle
+			local qt = pw.Unit * (e1 + side * 10)
+			local post = Vector3.new(qt.X, 4 + 7, qt.Z)
+			local tot = B.part(st, Vector3.new(1.2, 14, 4), CFrame.lookAt(post, post + tw), RED, Enum.Material.SmoothPlastic)
+			B.sign(tot, Enum.NormalId.Left, "CERCANÍAS · " .. name, RED, WHITE)
+			B.sign(tot, Enum.NormalId.Right, "CERCANÍAS · " .. name, RED, WHITE)
+			local cap = B.part(st, Vector3.new(4.5, 4.5, 4.5), CFrame.new(post + Vector3.new(0, 9.4, 0)), WHITE, Enum.Material.SmoothPlastic)
+			for _, f in { Enum.NormalId.Front, Enum.NormalId.Back, Enum.NormalId.Left, Enum.NormalId.Right } do
+				B.sign(cap, f, "BAHÍA SOL", WHITE, RED, true)
+			end
 		end
 		-- escalón de acceso por la parte de atrás (nunca por el lado de la vía)
 		arcBox(st, sc, PLAT_L / 2, math.min(e1, e1 + side * 3), math.max(e1, e1 + side * 3), 4, 5.75, rgb(190, 186, 178), Enum.Material.Concrete)
@@ -113,7 +203,7 @@ end
 -- un coche del tren (hueco por dentro, con puertas, asientos y cabina roja en los extremos)
 type CarT = { root: BasePart, doors: { [number]: { { w: Weld, base: CFrame, sgn: number } } }, seats: { Seat } }
 
-local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, cabBack: boolean): CarT
+local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, cabBack: boolean, lineId: string?, screens: { TextLabel }?): CarT
 	local m = Instance.new("Model")
 	m.Name = "Coche"
 	m.Parent = parent
@@ -159,6 +249,28 @@ local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, c
 		B.sign(lg, if sx > 0 then Enum.NormalId.Right else Enum.NormalId.Left, "BAHÍA SOL", WHITE, RED, true)
 	end
 	local roof = add(Vector3.new(10, 0.8, CAR_L), 0, 10.4, 0, rgb(200, 204, 210), Enum.Material.Metal)
+	-- pantallas de información dentro del coche (próxima estación, minutos y puertas)
+	if screens then
+		for _, sz in { -hz + 1, hz - 1 } do
+			local sc = add(Vector3.new(6, 1.2, 0.2), 0, 8.6, sz, rgb(10, 10, 14))
+			for _, face in { Enum.NormalId.Front, Enum.NormalId.Back } do
+				local g = Instance.new("SurfaceGui")
+				g.Face = face
+				g.CanvasSize = Vector2.new(500, 100)
+				g.LightInfluence = 0
+				g.Parent = sc
+				local l = Instance.new("TextLabel")
+				l.Size = UDim2.fromScale(1, 1)
+				l.BackgroundColor3 = rgb(10, 10, 14)
+				l.TextColor3 = rgb(255, 176, 0)
+				l.Font = Enum.Font.Code
+				l.TextScaled = true
+				l.Text = (lineId or "") .. " · Bahía Sol"
+				l.Parent = g
+				table.insert(screens, l)
+			end
+		end
+	end
 	local light = Instance.new("PointLight")
 	light.Range = 22
 	light.Brightness = 1.2
@@ -172,6 +284,12 @@ local function makeCar(parent: Instance, lineColor: Color3, cabFront: boolean, c
 			add(Vector3.new(10, 6, 4), 0, 3.5, nz, RED)
 			add(Vector3.new(10, 0.6, 5.2), 0, 8, ez * (hz + 1.5), RED, nil, CFrame.Angles(ez * math.rad(-35), 0, 0))
 			add(Vector3.new(9, 0.3, 3.6), 0, 8.35, ez * (hz + 1.4), DARK, Enum.Material.Glass, CFrame.Angles(ez * math.rad(-35), 0, 0))
+			-- letrero LED de destino sobre el parabrisas
+			local led = add(Vector3.new(7, 1.1, 0.3), 0, 6.9, ez * (hz + 3.2), rgb(12, 12, 14))
+			local lg2 = B.sign(led, if ez < 0 then Enum.NormalId.Front else Enum.NormalId.Back, (lineId or "") .. "  CIRCULAR", rgb(12, 12, 14), rgb(255, 176, 0))
+			local _ = lg2
+			-- franja del color de la línea en el morro
+			add(Vector3.new(10.1, 0.5, 4.1), 0, 5.2, nz, lineColor, Enum.Material.Neon)
 			for _, lx in { -3, 3 } do
 				add(Vector3.new(1.6, 0.7, 0.2), lx, 3, ez * (hz + 4.05), if ez < 0 then rgb(255, 246, 200) else rgb(255, 40, 40), Enum.Material.Neon)
 			end
@@ -272,6 +390,68 @@ local function pay(tr: TrainT)
 	end
 end
 
+local function setEstado(tr: TrainT, txt: string)
+	local tm = (tr :: any).model
+	if tm then
+		tm:SetAttribute("Estado", txt)
+	end
+	for _, l in (tr :: any).screens or {} do
+		l.Text = txt
+	end
+end
+
+-- segundos que le faltan al tren para llegar a la estación i (contando las paradas intermedias)
+local function eta(tr: TrainT, i: number): number
+	if tr.state == "stop" and i == tr.last then
+		return 0
+	end
+	local d = distTo(tr, stopTarget(tr, i))
+	local stops = 0
+	for j = 1, #stations do
+		if j ~= i and j ~= tr.last and distTo(tr, stopTarget(tr, j)) < d then
+			stops += 1
+		end
+	end
+	local wait = if tr.state == "stop" then math.max(0, tr.t) else 0
+	return wait + d / 50 + stops * 20 + 3
+end
+
+local function fmt(sec: number): string
+	if sec < 10 then
+		return "Llegando"
+	end
+	local m = math.ceil(sec / GAME_MIN)
+	return m .. (if m == 1 then " minuto" else " minutos")
+end
+
+local function updateBoards()
+	for _, bd in boards do
+		local list = {}
+		for _, tr in trains do
+			if tr.track == bd.track then
+				local here = tr.state == "stop" and tr.last == bd.st
+				table.insert(list, { tr = tr, t = eta(tr, bd.st), here = here })
+			end
+		end
+		table.sort(list, function(a, b)
+			return a.t < b.t
+		end)
+		local texts = {}
+		for k = 1, 3 do
+			local e = list[k]
+			if e then
+				local nx = if e.here then stations[nextStation(e.tr)].name else nil
+				texts[k] = string.format("%-4s %-16s %s", e.tr.line.id, if e.here then "→ " .. (nx or "") else "Circular", if e.here then "EN ANDÉN" else fmt(e.t))
+			else
+				texts[k] = ""
+			end
+		end
+		for n, l in bd.rows do
+			l.Text = texts[(n - 1) % 3 + 1]
+		end
+	end
+end
+
 local function step(tr: TrainT, dt: number)
 	if tr.state == "stop" then
 		tr.t -= dt
@@ -282,6 +462,7 @@ local function step(tr: TrainT, dt: number)
 			tr.said = true
 			local nx = nextStation(tr)
 			announce:FireAllClients("depart", stations[nx].name, tr.line.id, tr.track, tr.cars[2].root.CFrame.Position)
+			setEstado(tr, "🔔 Cierre de puertas · Próxima: " .. stations[nx].name)
 		end
 		if tr.t <= 0 then
 			tr.state = "run"
@@ -290,6 +471,9 @@ local function step(tr: TrainT, dt: number)
 		return
 	end
 	local i, d = nextStation(tr)
+	do
+		setEstado(tr, "🚆 Próxima estación: " .. stations[i].name .. " · faltan " .. fmt(d / math.max(tr.v, 30) + 3) .. "  (1 min = 20 s)")
+	end
 	local vmax = 70
 	local brake = math.sqrt(2 * 9 * math.max(0, d))
 	local target = math.min(vmax, brake)
@@ -309,6 +493,7 @@ local function step(tr: TrainT, dt: number)
 		tr.said = false
 		pay(tr)
 		announce:FireAllClients("arrive", stations[i].name, tr.line.id, tr.track, tr.cars[2].root.CFrame.Position)
+		setEstado(tr, "🚉 Estación " .. stations[i].name .. " · Puertas abiertas (lado del andén)")
 	end
 	placeTrain(tr)
 end
@@ -324,7 +509,7 @@ function Rail.build()
 	for i, name in Config.STATIONS do
 		local a = (i - 1) / #Config.STATIONS * math.pi * 2 + math.pi / 6
 		table.insert(stations, { name = name, a = a })
-		buildStation(folder, name, a)
+		buildStation(folder, name, a, i)
 	end
 	-- 4 trenes: 2 por la vía 1 en un sentido y 2 por la vía 2 en el otro
 	local plan = { { 1, 1, 1 }, { 2, 1, 4 }, { 3, 2, 2 }, { 4, 2, 5 } }
@@ -334,9 +519,13 @@ function Rail.build()
 		m.Name = "Tren " .. line.id
 		m.Parent = folder
 		local tr: TrainT = { line = line, track = pl[2], dir = if pl[2] == 1 then 1 else -1, s = 0, v = 0, state = "stop", t = 10 + pl[1] * 3, cars = {}, last = pl[3], door = 0, said = false }
+		;(tr :: any).screens = {}
 		for j = 1, NCAR do
-			table.insert(tr.cars, makeCar(m, line.color, j == 1, j == NCAR))
+			table.insert(tr.cars, makeCar(m, line.color, j == 1, j == NCAR, line.id, (tr :: any).screens))
 		end
+		;(tr :: any).model = m
+		m:SetAttribute("Linea", line.id)
+		m:SetAttribute("Via", pl[2])
 		if Config.SOUNDS.train ~= "" then
 			local snd = Instance.new("Sound")
 			snd.SoundId = Config.SOUNDS.train
@@ -361,7 +550,13 @@ function Rail.positions(): { Vector3 }
 	return out
 end
 
+local boardT = 0
 function Rail.update(dt: number)
+	boardT -= dt
+	if boardT <= 0 then
+		boardT = 1
+		updateBoards()
+	end
 	for _, tr in trains do
 		step(tr, dt)
 		local snd = tr.snd

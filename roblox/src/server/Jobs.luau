@@ -206,27 +206,111 @@ local function startFire()
 	if not core then
 		return
 	end
+	-- el fuego sale por la fachada (ventanas de delante y azotea), donde se ve bien
+	local cf, sz = core.CFrame, core.Size
+	local flames = {}
+	for _, off in { Vector3.new(0, sz.Y / 2, 0), Vector3.new(-sz.X / 4, sz.Y * 0.2, sz.Z / 2 + 0.5), Vector3.new(sz.X / 4, -sz.Y * 0.1, sz.Z / 2 + 0.5) } do
+		local fp = Instance.new("Part")
+		fp.Anchored = true
+		fp.CanCollide = false
+		fp.Transparency = 1
+		fp.Size = Vector3.new(4, 4, 4)
+		fp.CFrame = cf + off
+		fp.Name = "Llamas"
+		fp.Parent = core
+		local ff = Instance.new("Fire")
+		ff.Size = 18
+		ff.Heat = 18
+		ff.Parent = fp
+		local l = Instance.new("PointLight")
+		l.Color = Color3.fromRGB(255, 120, 30)
+		l.Range = 40
+		l.Brightness = 3
+		l.Parent = fp
+		table.insert(flames, fp)
+	end
 	fireOn = core
 	fireT = 150
 	local f = Instance.new("Fire")
 	f.Size = 25
 	f.Heat = 20
 	f.Name = "Incendio"
-	f.Parent = core
+	f.Parent = flames[2]
 	local s = Instance.new("Smoke")
 	s.Name = "Humo"
 	s.Size = 20
 	s.RiseVelocity = 12
-	s.Parent = core
+	s.Parent = flames[1]
+	-- punto para apagar: en la acera, delante del edificio
+	local ground = Instance.new("Part")
+	ground.Anchored = true
+	ground.CanCollide = false
+	ground.Transparency = 1
+	ground.Size = Vector3.new(2, 2, 2)
+	ground.Name = "Llamas"
+	ground.CFrame = CFrame.new(cf.X, cf.Y - sz.Y / 2 + 3, cf.Z + sz.Z / 2 + 8)
+	ground.Parent = core
+	local gf = Instance.new("Fire")
+	gf.Size = 6
+	gf.Parent = ground
+	table.insert(flames, ground)
 	local pr = Instance.new("ProximityPrompt")
 	pr.Name = "Apagar"
 	pr.ActionText = "Apagar el fuego"
 	pr.ObjectText = "Incendio"
 	pr.HoldDuration = 3
-	pr.MaxActivationDistance = 45
+	pr.MaxActivationDistance = 30
 	pr.RequiresLineOfSight = false
-	pr.Parent = core
+	pr.Parent = ground
+	-- mientras mantienes pulsado, sale agua de la manguera hacia el fuego
+	local hoses = {} :: { [Player]: Instance }
+	pr.PromptButtonHoldBegan:Connect(function(plr: Player)
+		local root = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if not root then
+			return
+		end
+		local a0 = Instance.new("Attachment")
+		a0.Parent = root
+		local e = Instance.new("ParticleEmitter")
+		e.Color = ColorSequence.new(Color3.fromRGB(170, 210, 255))
+		e.Size = NumberSequence.new(0.6, 2)
+		e.Transparency = NumberSequence.new(0.2, 1)
+		e.Speed = NumberRange.new(60, 70)
+		e.Lifetime = NumberRange.new(0.6, 0.9)
+		e.Rate = 200
+		e.SpreadAngle = Vector2.new(6, 6)
+		e.Acceleration = Vector3.new(0, -30, 0)
+		e.EmissionDirection = Enum.NormalId.Front
+		e.Parent = a0
+		a0.WorldCFrame = CFrame.lookAt(root.Position + Vector3.new(0, 1, 0), flames[1].Position)
+		hoses[plr] = a0
+	end)
+	pr.PromptButtonHoldEnded:Connect(function(plr: Player)
+		local h = hoses[plr]
+		if h then
+			h:Destroy()
+			hoses[plr] = nil
+		end
+	end)
 	pr.Triggered:Connect(function(plr: Player)
+		local h = hoses[plr]
+		if h then
+			task.delay(1.5, function()
+				h:Destroy()
+			end)
+			hoses[plr] = nil
+		end
+		for _, fp in flames do
+			local ff = fp:FindFirstChildOfClass("Fire")
+			if ff then
+				ff:Destroy()
+			end
+			local sm = Instance.new("Smoke")
+			sm.Color = Color3.fromRGB(200, 200, 200)
+			sm.Size = 12
+			sm.Parent = fp
+			game:GetService("Debris"):AddItem(fp, 12)
+		end
 		local isF = plr.Team and plr.Team.Name == "Bomberos"
 		Jobs.pay(plr, if isF then 150 else 30)
 		say(plr, "🧯 ¡Fuego apagado! +$" .. (if isF then 150 else 30))
@@ -243,6 +327,11 @@ function Jobs.stopFire()
 		for _, n in { "Incendio", "Humo", "Apagar" } do
 			local x = c:FindFirstChild(n)
 			if x then
+				x:Destroy()
+			end
+		end
+		for _, x in c:GetChildren() do
+			if x.Name == "Llamas" and x:FindFirstChildOfClass("Fire") then
 				x:Destroy()
 			end
 		end

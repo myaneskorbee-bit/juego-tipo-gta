@@ -68,6 +68,7 @@ function Logo.draw(parent: Instance, stroke: number?, seaText: string?): Frame
 	root.Parent = parent
 
 	-- borde negro y círculo del atardecer
+	circle(root, 0.53, 0.56, 0.94, Color3.fromRGB(255, 196, 60), 0)
 	circle(root, 0.53, 0.56, 0.9, Color3.fromRGB(12, 12, 16), 1)
 	local sky = Instance.new("CanvasGroup")
 	sky.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -91,8 +92,19 @@ function Logo.draw(parent: Instance, stroke: number?, seaText: string?): Frame
 	})
 	g.Parent = sky
 	sky.Parent = root
-	-- sol
-	circle(sky, 0.5, 0.42, 0.34, Color3.fromRGB(255, 236, 160), 3)
+	-- rayos de sol y sol con halo
+	for k = 0, 11 do
+		local r = rect(sky, 0.5, 0.42, 0.7, 0.018, Color3.fromRGB(255, 226, 150), 3, k * 15)
+		r.AnchorPoint = Vector2.new(0.5, 0.5)
+		r.BackgroundTransparency = 0.55
+	end
+	circle(sky, 0.5, 0.42, 0.42, Color3.fromRGB(255, 220, 130), 3).BackgroundTransparency = 0.5
+	circle(sky, 0.5, 0.42, 0.34, Color3.fromRGB(255, 240, 170), 3)
+	-- gaviotas
+	for _, gp in { { 0.26, 0.24 }, { 0.33, 0.3 } } do
+		rect(sky, gp[1], gp[2], 0.05, 0.012, Color3.fromRGB(40, 30, 60), 4, 18)
+		rect(sky, gp[1] + 0.042, gp[2], 0.05, 0.012, Color3.fromRGB(40, 30, 60), 4, -18)
+	end
 	-- ciudad con torre
 	for _, b in { { 0.58, 0.36, 0.08, 0.3 }, { 0.66, 0.3, 0.07, 0.36 }, { 0.73, 0.2, 0.06, 0.46 }, { 0.79, 0.33, 0.1, 0.33 }, { 0.88, 0.38, 0.1, 0.3 } } do
 		rect(sky, b[1], b[2], b[3], b[4], Color3.fromRGB(62, 50, 104), 4)
@@ -106,6 +118,15 @@ function Logo.draw(parent: Instance, stroke: number?, seaText: string?): Frame
 	sg.Parent = sea
 	rect(sky, 0.36, 0.7, 0.28, 0.02, Color3.fromRGB(255, 230, 140), 6)
 	rect(sky, 0.4, 0.75, 0.2, 0.015, Color3.fromRGB(255, 230, 140), 6)
+	rect(sky, 0.44, 0.79, 0.12, 0.012, Color3.fromRGB(255, 230, 140), 6)
+	-- olas blancas
+	for _, w in { { 0.08, 0.72 }, { 0.7, 0.74 }, { 0.16, 0.8 }, { 0.78, 0.81 } } do
+		local o = rect(sky, w[1], w[2], 0.12, 0.012, Color3.new(1, 1, 1), 6)
+		o.BackgroundTransparency = 0.35
+		local oc = Instance.new("UICorner")
+		oc.CornerRadius = UDim.new(1, 0)
+		oc.Parent = o
+	end
 	-- palmera
 	local dark = Color3.fromRGB(14, 14, 20)
 	rect(root, 0.2, 0.12, 0.025, 0.42, dark, 7, 8)

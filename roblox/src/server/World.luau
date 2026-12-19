@@ -56,24 +56,97 @@ local function lamp(parent: Instance, x: number, z: number, y: number)
 end
 
 -- edificio con bandas de ventanas
+local SHOPS = { { "FARMACIA ✚", rgb(20, 150, 70) }, { "PANADERÍA", rgb(170, 110, 50) }, { "CAFETERÍA", rgb(120, 70, 40) }, { "ESTANCO", rgb(150, 40, 40) }, { "LIBRERÍA", rgb(40, 70, 140) }, { "MODA", rgb(30, 30, 34) }, { "ÓPTICA", rgb(31, 95, 191) }, { "FRUTERÍA", rgb(60, 150, 50) }, { "PELUQUERÍA", rgb(190, 60, 130) }, { "HELADERÍA", rgb(240, 120, 160) }, { "FERRETERÍA", rgb(200, 120, 20) }, { "ZAPATERÍA", rgb(90, 60, 40) } }
 local function building(parent: Instance, x: number, z: number, y: number, w: number, d: number, h: number)
-	local cols = { rgb(232, 226, 214), rgb(205, 214, 222), rgb(240, 214, 196), rgb(186, 196, 210), rgb(250, 240, 220), rgb(214, 190, 170) }
+	local cols = { rgb(232, 226, 214), rgb(205, 214, 222), rgb(240, 214, 196), rgb(186, 196, 210), rgb(250, 240, 220), rgb(214, 190, 170), rgb(245, 245, 240), rgb(222, 200, 160) }
 	local m = Instance.new("Model")
 	m.Name = "Edificio"
 	m.Parent = parent
-	B.part(m, Vector3.new(w, h, d), CFrame.new(x, y + h / 2, z), cols[math.random(#cols)], Enum.Material.Concrete)
+	local style = if h > 90 then "torre" elseif h > 40 then "residencial" else "clasico"
+	local wallC = if style == "torre" then rgb(60, 70, 84) else cols[math.random(#cols)]
+	B.part(m, Vector3.new(w, h, d), CFrame.new(x, y + h / 2, z), wallC, if style == "torre" then Enum.Material.Glass else Enum.Material.Plaster)
+	local white = rgb(245, 245, 245)
 	local glass = if math.random() < 0.5 then rgb(40, 70, 110) else rgb(60, 90, 96)
-	local yy = 6
-	while yy < h - 4 do
-		local g = B.part(m, Vector3.new(w + 0.4, 3.2, d + 0.4), CFrame.new(x, y + yy, z), glass, Enum.Material.Glass)
-		g.Reflectance = 0.15
-		yy += 8
+	local floors = math.floor((h - 8) / 8)
+	if style == "torre" then
+		-- muro cortina: bandas de forjado y montantes metálicos en las cuatro caras
+		for f = 1, floors do
+			B.part(m, Vector3.new(w + 0.3, 0.8, d + 0.3), CFrame.new(x, y + 8 + f * 8 - 4, z), rgb(200, 205, 210), Enum.Material.Metal)
+		end
+		local n = math.floor(w / 5)
+		for k = 0, n do
+			local o = -w / 2 + k * w / n
+			B.part(m, Vector3.new(0.4, h - 8, 0.4), CFrame.new(x + o, y + 8 + (h - 8) / 2, z + d / 2 + 0.2), rgb(200, 205, 210), Enum.Material.Metal)
+			B.part(m, Vector3.new(0.4, h - 8, 0.4), CFrame.new(x + o, y + 8 + (h - 8) / 2, z - d / 2 - 0.2), rgb(200, 205, 210), Enum.Material.Metal)
+			B.part(m, Vector3.new(0.4, h - 8, 0.4), CFrame.new(x + w / 2 + 0.2, y + 8 + (h - 8) / 2, z + o * d / w), rgb(200, 205, 210), Enum.Material.Metal)
+			B.part(m, Vector3.new(0.4, h - 8, 0.4), CFrame.new(x - w / 2 - 0.2, y + 8 + (h - 8) / 2, z + o * d / w), rgb(200, 205, 210), Enum.Material.Metal)
+		end
+		-- coronación y helipuerto
+		B.part(m, Vector3.new(w + 1, 3, d + 1), CFrame.new(x, y + h + 1.5, z), rgb(200, 205, 210), Enum.Material.Metal)
+		local hp = B.part(m, Vector3.new(w * 0.6, 0.4, d * 0.6), CFrame.new(x, y + h + 3.2, z), rgb(60, 62, 66), Enum.Material.Concrete)
+		B.sign(hp, Enum.NormalId.Top, "H", rgb(60, 62, 66), rgb(255, 255, 255))
+		local beacon = B.part(m, Vector3.new(0.6, 6, 0.6), CFrame.new(x + w / 2 - 2, y + h + 6, z - d / 2 + 2), rgb(80, 80, 80), Enum.Material.Metal)
+		B.part(m, Vector3.new(1, 1, 1), beacon.CFrame * CFrame.new(0, 3.4, 0), rgb(255, 30, 30), Enum.Material.Neon)
+	else
+		-- ventanas con marco blanco en fachada delantera y trasera, y balcones
+		local n = math.max(2, math.floor(w / 7))
+		for f = 1, floors do
+			local fy = y + 8 + (f - 1) * 8 + 4
+			local row = B.part(m, Vector3.new(w - 2, 3.4, d + 0.3), CFrame.new(x, fy, z), glass, Enum.Material.Glass)
+			row.Reflectance = 0.1
+			for k = 0, n do
+				local o = -w / 2 + 1 + k * (w - 2) / n
+				B.part(m, Vector3.new(0.5, 3.6, d + 0.5), CFrame.new(x + o, fy, z), white, Enum.Material.SmoothPlastic)
+			end
+			if style == "residencial" and f % 2 == 0 then
+				B.part(m, Vector3.new(w * 0.7, 0.5, 2.4), CFrame.new(x, fy - 2, z + d / 2 + 1.2), white, Enum.Material.Concrete)
+				B.part(m, Vector3.new(w * 0.7, 1.6, 0.2), CFrame.new(x, fy - 1, z + d / 2 + 2.3), rgb(160, 200, 230), Enum.Material.Glass)
+				-- aire acondicionado
+				B.part(m, Vector3.new(2, 1.4, 1), CFrame.new(x + w / 2 - 3, fy - 1, z - d / 2 - 0.6), rgb(235, 235, 235), Enum.Material.Metal)
+			elseif style == "clasico" then
+				-- balcones de forja y contraventanas verdes
+				for k = 0, n - 1 do
+					local o = -w / 2 + 1 + (k + 0.5) * (w - 2) / n
+					B.part(m, Vector3.new(3.4, 0.3, 1.6), CFrame.new(x + o, fy - 1.8, z + d / 2 + 0.8), rgb(40, 40, 44), Enum.Material.Metal)
+					B.part(m, Vector3.new(3.4, 1.2, 0.15), CFrame.new(x + o, fy - 1.1, z + d / 2 + 1.6), rgb(40, 40, 44), Enum.Material.Metal)
+					for _, sx in { -1.9, 1.9 } do
+						B.part(m, Vector3.new(0.9, 3.4, 0.2), CFrame.new(x + o + sx, fy, z + d / 2 + 0.25), rgb(40, 110, 60), Enum.Material.Wood)
+					end
+				end
+			end
+		end
+		if style == "clasico" then
+			-- tejado de teja a dos aguas
+			for _, sd in { -1, 1 } do
+				B.part(m, Vector3.new(w + 1.5, 0.8, d / 2 + 2), CFrame.new(x, y + h + 2.5, z + sd * d / 4) * CFrame.Angles(sd * 0.35, 0, 0), rgb(180, 80, 50), Enum.Material.Slate)
+			end
+		else
+			-- azotea: depósito, antenas y placas solares
+			B.part(m, Vector3.new(w + 0.6, 1.2, d + 0.6), CFrame.new(x, y + h + 0.6, z), white, Enum.Material.Concrete)
+			local tank = B.part(m, Vector3.new(5, 4, 4), CFrame.new(x - w / 4, y + h + 3, z - d / 4), rgb(200, 200, 205), Enum.Material.Metal)
+			tank.Shape = Enum.PartType.Cylinder
+			B.part(m, Vector3.new(0.3, 8, 0.3), CFrame.new(x + w / 3, y + h + 5, z - d / 3), rgb(90, 90, 96), Enum.Material.Metal)
+			for k = 0, 2 do
+				B.part(m, Vector3.new(5, 0.3, 3), CFrame.new(x + 4, y + h + 2, z + d / 6 + k * 3.4) * CFrame.Angles(0.3, 0, 0), rgb(30, 50, 110), Enum.Material.Glass)
+			end
+		end
 	end
-	-- puerta y toldo
+	-- planta baja: portal y una tienda con toldo y rótulo
+	local shop = SHOPS[math.random(#SHOPS)]
+	B.part(m, Vector3.new(w + 0.2, 7.6, d + 0.2), CFrame.new(x, y + 3.8, z), rgb(70, 66, 62), Enum.Material.Granite)
 	B.part(m, Vector3.new(6, 7, 0.4), CFrame.new(x, y + 3.5, z + d / 2 + 0.2), rgb(40, 40, 44), Enum.Material.Glass)
-	B.part(m, Vector3.new(9, 0.5, 3), CFrame.new(x, y + 7.6, z + d / 2 + 1.5), rgb(200, 16, 46), Enum.Material.Fabric)
-	-- azotea
-	B.part(m, Vector3.new(w * 0.3, 3, d * 0.3), CFrame.new(x + w * 0.2, y + h + 1.5, z - d * 0.2), rgb(150, 154, 160), Enum.Material.Metal)
+	B.part(m, Vector3.new(7, 0.6, 0.6), CFrame.new(x, y + 7.3, z + d / 2 + 0.4), rgb(200, 170, 80), Enum.Material.Metal)
+	local sw = math.min(14, w / 2 - 5)
+	local sx = x - w / 2 + sw / 2 + 1.5
+	local win = B.part(m, Vector3.new(sw, 5.4, 0.3), CFrame.new(sx, y + 3, z + d / 2 + 0.2), rgb(150, 190, 210), Enum.Material.Glass)
+	win.Transparency = 0.2
+	local aw = B.part(m, Vector3.new(sw + 1, 0.4, 3), CFrame.new(sx, y + 6.6, z + d / 2 + 1.5) * CFrame.Angles(-0.25, 0, 0), shop[2], Enum.Material.Fabric)
+	local _ = aw
+	local sg = B.part(m, Vector3.new(sw, 1.4, 0.3), CFrame.new(sx, y + 7.6, z + d / 2 + 0.4), shop[2], Enum.Material.SmoothPlastic)
+	B.sign(sg, Enum.NormalId.Back, shop[1], shop[2], rgb(255, 255, 255))
+	-- número del portal
+	local num = B.part(m, Vector3.new(1.4, 1, 0.2), CFrame.new(x + 4.6, y + 6.4, z + d / 2 + 0.3), rgb(20, 70, 160), Enum.Material.SmoothPlastic)
+	B.sign(num, Enum.NormalId.Back, tostring(#World.doors + 1), rgb(20, 70, 160), rgb(255, 255, 255))
 	-- telefonillo junto a la puerta y cámara de seguridad sobre ella (con su luz roja)
 	local tf = B.part(m, Vector3.new(1.2, 2, 0.3), CFrame.new(x + 4.2, y + 4, z + d / 2 + 0.3), rgb(170, 172, 176), Enum.Material.Metal)
 	tf.Name = "Telefonillo"
@@ -272,7 +345,7 @@ function World.build()
 				vd.Shape = Enum.PartType.Cylinder
 				World.spots.vault = CFrame.new(bx, y + 3, bz - 17)
 				kiosk(folder, bx + 26, bz + 40, y, "BANQUERO", rgb(20, 110, 70))
-			elseif (i == 3 and j == 2) or (i == 1 and j == 4) or (i == 3 and j == 4) or (i == 0 and j == 2) or (i == 1 and j == 2) then
+			elseif (i == 3 and j == 2) or (i == 1 and j == 4) or (i == 3 and j == 4) or (i == 0 and j == 2) or (i == 1 and j == 2) or (i == 3 and j == 0) or (i == 2 and j == 4) then
 				-- solares reservados: hotel, escuela, hospital, cuartel y concesionario (los construye Places)
 				table.insert(World.spots.reserved, { i = i, j = j, x = bx, z = bz, y = y })
 			elseif i == C.NB - 1 and j == C.NB - 1 then
@@ -281,12 +354,14 @@ function World.build()
 				for k = 0, 7 do
 					local x = bx - 42 + k * 12
 					B.part(folder, Vector3.new(0.4, 0.05, 16), CFrame.new(x - 6, y + 0.22, bz - 34), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
-					table.insert(World.spots.vehicles, { kind = "car", cf = CFrame.new(x, y + 2.2, bz - 34) })
+					local sty = { "utilitario", "berlina", "suv", "deportivo", "berlina", "pickup", "super", "utilitario" }
+					table.insert(World.spots.vehicles, { kind = if sty[k + 1] == "pickup" then "pickup" else "car", style = sty[k + 1], cf = CFrame.new(x, y + 2.2, bz - 34) })
 				end
 				for k = 0, 2 do
 					table.insert(World.spots.vehicles, { kind = "truck", cf = CFrame.new(bx - 36 + k * 14, y + 2.6, bz + 10) })
 				end
 				table.insert(World.spots.vehicles, { kind = "bus", cf = CFrame.new(bx + 28, y + 2.6, bz + 10) })
+				table.insert(World.spots.vehicles, { kind = "van", cf = CFrame.new(bx + 28, y + 2.4, bz + 34) })
 				kiosk(folder, bx + 40, bz + 40, y, "CONDUCTOR", rgb(230, 170, 0))
 			else
 				-- cuatro solares por manzana: más altos cerca del centro

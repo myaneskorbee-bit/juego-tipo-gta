@@ -21,8 +21,9 @@ local G = Config.GROUND
 local POS = Vector3.new(-420, 0, 420)
 local ev: RemoteEvent
 local room: Vector3
-local theory = {} :: { [Player]: { qs: { number }, deadline: number, start: number } }
-local practical = {} :: { [Player]: { v: any, step: number, faults: { string }, fatal: string?, deadline: number, cls: string, npcs: { Instance } } }
+local theory = {} :: { [Player]: { qs: { number }, deadline: number, start: number, seat: Seat? } }
+local desks = {} :: { Seat }
+local practical = {} :: { [Player]: { v: any, step: number, faults: { string }, fatal: string?, deadline: number, cls: string, npcs: { Instance }, route: { Vector3 } } }
 Exam.travel = CFrame.new()
 
 local function money(plr: Player): IntValue?
@@ -155,7 +156,7 @@ local function build()
 		local now = Lighting.ClockTime
 		local h = math.floor(now) + 2
 		plr:SetAttribute("Cita", h % 24)
-		Jobs.say(plr, "📅 Cita para el examen teórico: hoy a las " .. clock(h % 24) .. ". Espera en la sala de examen (al fondo)")
+		Jobs.say(plr, "📅 Cita para el examen teórico: hoy a las " .. clock(h % 24) .. ". Quédate en la Jefatura: a esa hora te sentarán en un puesto")
 	end)
 	local pts = prompt(desk, "Curso de recuperación de puntos ($300)", "Permiso por puntos", 2)
 	pts.MaxActivationDistance = 16
@@ -193,9 +194,10 @@ local function build()
 			local s = Instance.new("Seat")
 			s.Anchored = true
 			s.Size = Vector3.new(2, 0.4, 2)
-			s.CFrame = CFrame.new(px, y + 1.8, pz + 2.2)
+			s.CFrame = CFrame.new(px, y + 1.8, pz + 2.2) * CFrame.Angles(0, math.pi, 0)
 			s.Color = rgb(16, 60, 130)
 			s.Parent = folder
+			table.insert(desks, s)
 		end
 	end
 	-- sala de control con las cámaras de las carreteras
@@ -215,7 +217,7 @@ local function build()
 	local sg = B.part(folder, Vector3.new(30, 4, 0.4), CFrame.new(x, y + 8, z + 50), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
 	B.sign(sg, Enum.NormalId.Back, "EXAMEN PRÁCTICO · AUTOESCUELA", rgb(16, 60, 130), rgb(255, 255, 255))
 	B.sign(sg, Enum.NormalId.Front, "EXAMEN PRÁCTICO · AUTOESCUELA", rgb(16, 60, 130), rgb(255, 255, 255))
-	local classes = { { "B", "Coche (B)" }, { "A", "Moto (A)" }, { "C", "Camión (C)" }, { "D", "Autobús (D)" } }
+	local classes = { { "B", "Coche (B) $200" }, { "A", "Moto (A) $150" }, { "C", "Camión (C) $400" }, { "D", "Autobús (D) $500" }, { "P", "Piloto (P) $900" } }
 	for k, cl in classes do
 		local p = B.part(folder, Vector3.new(3, 5, 3), CFrame.new(x - 30 + k * 12, y + 2.5, z + 46), rgb(16, 60, 130), Enum.Material.SmoothPlastic)
 		local top = B.part(folder, Vector3.new(3.2, 1.6, 3.2), CFrame.new(x - 30 + k * 12, y + 5.8, z + 46), rgb(255, 255, 255), Enum.Material.SmoothPlastic)
@@ -242,10 +244,29 @@ local function startTheory(plr: Player)
 	for i = 1, math.min(30, #idx) do
 		table.insert(qs, idx[i])
 	end
-	theory[plr] = { qs = qs, deadline = os.clock() + 30 * 60, start = os.clock() }
+	-- te sienta en un puesto libre de la sala
+	local seat: Seat? = nil
+	for _, d in desks do
+		if not d.Occupant then
+			seat = d
+			break
+		end
+	end
+	local h = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+	if seat and h then
+		if h.SeatPart then
+			h.Sit = false
+		end
+		plr.Character:PivotTo(seat.CFrame + Vector3.new(0, 3, 0))
+		task.defer(function()
+			seat:Sit(h)
+		end)
+	end
+	theory[plr] = { qs = qs, deadline = os.clock() + 30 * 60, start = os.clock(), seat = seat }
 	local send = {}
 	for _, i in qs do
-		table.insert(send, { QUESTIONS[i][1], QUESTIONS[i][2] })
+		-- la respuesta correcta solo viaja al administrador
+		table.insert(send, { QUESTIONS[i][1], QUESTIONS[i][2], if plr:GetAttribute("Admin") then QUESTIONS[i][3] else nil })
 	end
 	ev:FireClient(plr, "theory", send, 30 * 60)
 	Jobs.say(plr, "📝 Empieza el examen teórico: 30 preguntas, 30 minutos. Apruebas con 3 fallos como máximo")
@@ -264,7 +285,8 @@ local function grade(plr: Player, answers: any)
 			wrong += 1
 		end
 	end
-	local ok = wrong <= 3
+	-- 3 fallos como máximo; al administrador se le da por válido hasta con 9
+	local ok = wrong <= (if plr:GetAttribute("Admin") then 9 else 3)
 	ev:FireClient(plr, "result", ok, wrong)
 	if ok then
 		plr:SetAttribute("Teorico", true)
@@ -291,12 +313,17 @@ local function buildRoute()
 	end
 	table.insert(ROUTE, Vector3.new(POS.X + 10, G, POS.Z + 40))
 end
+-- examen de piloto: despegar del aeropuerto, pasar por 3 balizas en el aire y aterrizar en la pista
+local AIR = { Vector3.new(800, G, -120), Vector3.new(500, G + 120, -500), Vector3.new(200, G + 120, -200), Vector3.new(560, G + 120, 300), Vector3.new(800, G, 100) }
+-- precio de cada examen práctico (la tasa se paga siempre, también el administrador)
+local PRICE = { B = 200, A = 150, C = 400, D = 500, P = 900 }
 
 function Exam.startPractical(plr: Player, cls: string)
 	if practical[plr] then
 		return
 	end
-	if not plr:GetAttribute("Teorico") then
+	-- el teórico se le puede convalidar al administrador; el práctico no se regala a nadie
+	if not plr:GetAttribute("Teorico") and not plr:GetAttribute("Admin") then
 		Jobs.say(plr, "Primero tienes que aprobar el examen teórico (pide cita en el mostrador)")
 		return
 	end
@@ -305,8 +332,19 @@ function Exam.startPractical(plr: Player, cls: string)
 		Jobs.say(plr, "Ya tienes el permiso " .. cls)
 		return
 	end
-	local kind = if cls == "A" then "moto" elseif cls == "C" then "truck" elseif cls == "D" then "bus" else "car"
-	local cf = CFrame.new(POS.X - 20, G + 3, POS.Z + 62) * CFrame.Angles(0, -math.pi / 2, 0)
+	local price = PRICE[cls] or 200
+	local m = money(plr)
+	if not m or m.Value < price then
+		Jobs.say(plr, "💶 La tasa del examen práctico " .. cls .. " cuesta $" .. price)
+		return
+	end
+	m.Value -= price
+	Jobs.say(plr, "💶 Tasa del examen práctico pagada: $" .. price)
+	local kind = if cls == "A" then "moto" elseif cls == "C" then "truck" elseif cls == "D" then "bus" elseif cls == "P" then "plane" else "car"
+	local cf = if cls == "P" then CFrame.new(800, G + 3.5, 150) else CFrame.new(POS.X - 20, G + 3, POS.Z + 62) * CFrame.Angles(0, -math.pi / 2, 0)
+	if cls == "P" and plr.Character then
+		plr.Character:PivotTo(cf + Vector3.new(0, 6, 0))
+	end
 	local v = Cars.spawn(kind, cf, rgb(250, 250, 250), "berlina", nil)
 	v.school = true
 	v.exam = true
@@ -316,7 +354,7 @@ function Exam.startPractical(plr: Player, cls: string)
 	B.weld(v.chassis, sgn)
 	B.sign(sgn, Enum.NormalId.Front, "L", rgb(31, 95, 191), rgb(255, 255, 255))
 	B.sign(sgn, Enum.NormalId.Back, "AUTOESCUELA", rgb(31, 95, 191), rgb(255, 255, 255))
-	if kind ~= "moto" then
+	if kind ~= "moto" and kind ~= "plane" then
 		local door = B.part(v.model, Vector3.new(0.1, 1.4, 3.4), v.chassis.CFrame * CFrame.new(3.27, 1.6, -0.5), rgb(255, 255, 255), Enum.Material.SmoothPlastic, false)
 		door.Massless = true
 		door.CanCollide = false
@@ -325,7 +363,7 @@ function Exam.startPractical(plr: Player, cls: string)
 	end
 	-- profesor de copiloto y examinador detrás (en la moto van en el coche de la autoescuela que te sigue: aquí van de pie en la parada)
 	local npcs = {}
-	if kind ~= "moto" then
+	if kind ~= "moto" and kind ~= "plane" then
 		local prof = npc(v.chassis.CFrame * CFrame.new(1.4, 0.4, 1), rgb(31, 95, 191), "Profesor de autoescuela", v.model)
 		local exa = npc(v.chassis.CFrame * CFrame.new(-1.2, 0.4, 4.5), rgb(60, 60, 66), "Examinador DGT", v.model)
 		for _, m in { prof, exa } do
@@ -344,10 +382,16 @@ function Exam.startPractical(plr: Player, cls: string)
 	if h then
 		v.seat:Sit(h)
 	end
-	practical[plr] = { v = v, step = 1, faults = {}, fatal = nil, deadline = os.clock() + 8 * 60, cls = cls, npcs = npcs }
-	plr:SetAttribute("MisionPos", ROUTE[1])
-	plr:SetAttribute("Mision", "🚗 Examen práctico (" .. cls .. "): sigue la flecha. Cinturón (B), luces, intermitentes y límites")
-	Jobs.say(plr, "👨‍🏫 Examinador: «Póngase el cinturón (B), arranque y siga las indicaciones. Cuando quiera.»")
+	local route = if cls == "P" then AIR else ROUTE
+	practical[plr] = { v = v, step = 1, faults = {}, fatal = nil, deadline = os.clock() + 8 * 60, cls = cls, npcs = npcs, route = route }
+	plr:SetAttribute("MisionPos", route[1])
+	if cls == "P" then
+		plr:SetAttribute("Mision", "✈️ Examen de piloto: rueda por la pista, despega, pasa las 3 balizas y aterriza")
+		Jobs.say(plr, "👨‍✈️ Examinador: «Rodaje por la pista, despegue y siga las balizas. Aterrice suave al final.»")
+	else
+		plr:SetAttribute("Mision", "🚗 Examen práctico (" .. cls .. "): sigue la flecha. Cinturón (B), luces, intermitentes y límites")
+		Jobs.say(plr, "👨‍🏫 Examinador: «Póngase el cinturón (B), arranque y siga las indicaciones. Cuando quiera.»")
+	end
 end
 
 -- las infracciones durante el examen cuentan como faltas
@@ -380,6 +424,7 @@ local function endPractical(plr: Player, ok: boolean, msg: string)
 		local p = plr:GetAttribute("Permisos")
 		local cur = if typeof(p) == "string" then p else ""
 		plr:SetAttribute("Permisos", cur .. e.cls)
+		plr:SetAttribute("Novel", true)
 		if (plr:GetAttribute("Licencia") or 0) <= 0 or not plr:GetAttribute("LicenciaDada") then
 			plr:SetAttribute("Licencia", 8)
 			plr:SetAttribute("LicenciaDada", true)
@@ -438,18 +483,35 @@ function Exam.update(dt: number)
 	acc = 0
 	-- convocatoria: al llegar la hora de la cita, examina a todos los que están en la sala
 	local hour = math.floor(Lighting.ClockTime)
-	if hour ~= lastHour then
-		lastHour = hour
-		for _, plr in Players:GetPlayers() do
-			if plr:GetAttribute("Cita") == hour then
+	local newHour = hour ~= lastHour
+	lastHour = hour
+	for _, plr in Players:GetPlayers() do
+		local c = plr:GetAttribute("Cita")
+		if typeof(c) == "number" and not theory[plr] then
+			local ch = plr.Character
+			local near = ch ~= nil and (ch:GetPivot().Position - POS).Magnitude < 160
+			if c == hour and near then
 				plr:SetAttribute("Cita", nil)
-				local ch = plr.Character
-				if ch and (ch:GetPivot().Position - room).Magnitude < 60 then
-					startTheory(plr)
-				else
-					Jobs.say(plr, "⌛ Has perdido tu cita del examen teórico: no estabas en la sala. Pide otra")
-				end
+				startTheory(plr)
+			elseif newHour and hour == (c + 1) % 24 then
+				plr:SetAttribute("Cita", nil)
+				Jobs.say(plr, "⌛ Has perdido tu cita del examen teórico: no estabas en la Jefatura. Pide otra")
+			elseif newHour and c == hour and not near then
+				Jobs.say(plr, "📅 ¡Es la hora de tu examen teórico! Ve a la Jefatura de Tráfico (☰ ▸ Viajar)")
 			end
+		end
+	end
+	-- examen: si te levantas del puesto o sacas el móvil, se anula
+	for plr, t in theory do
+		local h = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+		if os.clock() - t.start > 3 and t.seat and (not h or h.SeatPart ~= t.seat) then
+			theory[plr] = nil
+			ev:FireClient(plr, "cancel")
+			Jobs.say(plr, "❌ Examen anulado: te has levantado del puesto. Pide otra cita")
+		elseif plr:GetAttribute("PhoneOpen") then
+			theory[plr] = nil
+			ev:FireClient(plr, "cancel")
+			Jobs.say(plr, "❌ Examen anulado: está prohibido usar el móvil en el examen")
 		end
 	end
 	for plr, t in theory do
@@ -480,15 +542,18 @@ function Exam.update(dt: number)
 			continue
 		end
 		local pos = e.v.chassis.CFrame.Position
-		local tgt = ROUTE[e.step]
-		if Vector3.new(pos.X - tgt.X, 0, pos.Z - tgt.Z).Magnitude < 22 then
+		local route = e.route
+		local tgt = route[e.step]
+		local air = e.cls == "P"
+		local near = if air then (pos - tgt).Magnitude < (if e.step == #route then 40 else 50) else Vector3.new(pos.X - tgt.X, 0, pos.Z - tgt.Z).Magnitude < 22
+		if near then
 			e.step += 1
-			if e.step > #ROUTE then
+			if e.step > #route then
 				endPractical(plr, true, "")
 			else
-				plr:SetAttribute("MisionPos", ROUTE[e.step])
+				plr:SetAttribute("MisionPos", route[e.step])
 				local tips = { "Siga recto", "En el próximo cruce, gire con el intermitente", "Respete el semáforo", "Cuidado con los peatones", "Mantenga la distancia de seguridad" }
-				Jobs.say(plr, "👨‍🏫 " .. tips[math.random(#tips)] .. " (" .. (e.step - 1) .. "/" .. #ROUTE .. ")")
+				Jobs.say(plr, "👨‍🏫 " .. tips[math.random(#tips)] .. " (" .. (e.step - 1) .. "/" .. #route .. ")")
 			end
 		end
 	end

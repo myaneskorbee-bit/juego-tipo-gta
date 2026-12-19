@@ -69,6 +69,10 @@ local Config = {
 		{ key = "deportivo", name = "Deportivo", price = 6000, max = 150, acc = 55 },
 		{ key = "super", name = "Superdeportivo", price = 15000, max = 175, acc = 70 },
 		{ key = "moto", name = "Moto", price = 1200, max = 130, acc = 50 },
+		{ key = "pickup", name = "Pickup", price = 3500, max = 110, acc = 34 },
+		{ key = "van", name = "Furgoneta adaptada", price = 2000, max = 100, acc = 28 },
+		{ key = "bike", name = "Bicicleta", price = 150, max = 30, acc = 16 },
+		{ key = "scooter", name = "Patinete eléctrico", price = 300, max = 23, acc = 18 },
 	},
 	PAINTS = { { "Rojo", 214, 40, 40 }, { "Blanco", 240, 240, 236 }, { "Negro", 30, 30, 34 }, { "Azul", 31, 95, 191 }, { "Amarillo", 242, 194, 0 }, { "Verde", 42, 157, 85 }, { "Gris", 150, 155, 162 }, { "Naranja", 255, 120, 40 }, { "Rosa", 240, 110, 170 }, { "Morado", 120, 60, 170 } },
 	-- personajes para elegir (o volver a tu propio avatar de Roblox cuando quieras)
@@ -87,6 +91,15 @@ local Config = {
 		{ name = "Mago Merlín", skin = { 235, 200, 170 }, shirt = { 60, 40, 140 }, pants = { 60, 40, 140 }, h = 1.1, hat = "mago", hatC = { 60, 40, 140 } },
 		{ name = "Deportista Ana", skin = { 160, 110, 80 }, shirt = { 42, 157, 85 }, pants = { 250, 250, 250 }, h = 1.0, hat = "cinta", hatC = { 255, 255, 255 } },
 	},
+	-- supermercado: comida, bebida y cosas para tu casa (los muebles aparecen en tu piso)
+	SUPER = {
+		{ "🍞 Pan", 2 }, { "🥛 Leche", 2 }, { "🍎 Fruta", 3 }, { "💧 Agua", 1 }, { "🍦 Helado", 3 }, { "🥘 Paella para llevar", 12 },
+		{ "💐 Flores", 8 }, { "🎮 Videoconsola", 250, "consola" }, { "🪴 Planta", 30, "planta" }, { "🖼️ Cuadro", 60, "cuadro" },
+		{ "🐠 Acuario", 180, "acuario" }, { "📺 TV gigante", 400, "tv" }, { "🛋️ Sofá de lujo", 350, "sofa" }, { "🎱 Billar", 600, "billar" },
+	},
+	HOUSE_PRICE = 2000, -- piso propio en cualquier edificio de la ciudad
+	-- tasas de alcohol de la DGT (mg/l en aire espirado)
+	ALCOHOL = { general = 0.25, novel = 0.15, high = 0.50, highNovel = 0.30, crime = 0.60 },
 	-- normas de la DGT: límites de velocidad (km/h) y carné por puntos
 	LIMITS = { city = 50, school = 30, motorway = 120, island = 90, race = 999 },
 	LICENSE_POINTS = 12,
@@ -119,4 +132,7 @@ local Config = {
 		dog = "", -- perro
 	},
 }
+-- UserId de administradores extra (el creador del juego ya lo es siempre)
+Config.ADMINS = {} :: { number }
+
 return Config
