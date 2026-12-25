@@ -174,7 +174,12 @@ local annEv = RS:WaitForChild("Announce") :: RemoteEvent
 annEv.OnClientEvent:Connect(function(kind: string, st: string, line: string, track: number, pos: Vector3)
 	local ch = plr.Character
 	local hrp = ch and ch:FindFirstChild("HumanoidRootPart") :: BasePart?
-	if not hrp or (hrp.Position - pos).Magnitude > 260 then
+	-- solo si vas en ese tren o estás en su andén (fuera de los trenes no sale nada)
+	if not hrp then
+		return
+	end
+	local dp = hrp.Position - pos
+	if Vector3.new(dp.X, 0, dp.Z).Magnitude > 75 or math.abs(dp.Y) > 12 then
 		return
 	end
 	sfx(Config.PA.timbre_megafonia or Config.SOUNDS.chime, 0.7)
@@ -252,7 +257,7 @@ vgrid.CellSize = UDim2.new(0, 52, 0, 46)
 vgrid.CellPadding = UDim2.new(0, 4, 0, 4)
 vgrid.Parent = vbtn
 local heliOn = false
-for _, d in { { "◀", "indL" }, { "⚠", "hazard" }, { "▶", "indR" }, { "💡", "light" }, { "🪢", "belt" }, { "📯", "horn" }, { "🚨", "siren" }, { "⏩", "cruise" }, { "⬆", "up" }, { "⬇", "down" } } do
+for _, d in { { "◀", "indL" }, { "⚠", "hazard" }, { "▶", "indR" }, { "💡", "light" }, { "🪢", "belt" }, { "📯", "horn" }, { "🚨", "siren" }, { "⏩", "cruise" }, { "🤖", "auto" }, { "⬆", "up" }, { "⬇", "down" } } do
 	local b = button(vbtn, d[1], UDim2.new(), UDim2.new(), DARK, function()
 		if d[2] == "up" then
 			veh:FireServer("alt", 1)
@@ -287,6 +292,10 @@ end
 plr.CameraMaxZoomDistance = 160
 
 -- ---------------- teléfono ----------------
+local openCounter: (any, any) -> () = function() end
+local openSlides: (any) -> () = function() end
+local openReview: (any, any, any) -> () = function() end
+local openCams: () -> () = function() end
 local phoneEv = RS:WaitForChild("Phone") :: RemoteEvent
 local phone = Instance.new("Frame")
 phone.BackgroundColor3 = Color3.fromRGB(18, 18, 24)
@@ -309,7 +318,7 @@ tabs.Position = UDim2.new(0, 10, 1, -52)
 tabs.Size = UDim2.new(1, -20, 0, 44)
 tabs.Parent = phone
 local tg = Instance.new("UIGridLayout")
-tg.CellSize = UDim2.new(0.2, -4, 1, 0)
+tg.CellSize = UDim2.new(1 / 7, -4, 1, 0)
 tg.CellPadding = UDim2.new(0, 4, 0, 0)
 tg.Parent = tabs
 local function clearScreen()
@@ -491,14 +500,68 @@ showApp = function(app: string)
 		end)
 		local n = label(sf, "🎙️ " .. ((RS:FindFirstChild("News") :: StringValue?) and (RS :: any).News.Value or ""), UDim2.new(), UDim2.new(1, 0, 0, 120), Color3.fromRGB(30, 30, 40))
 		n.TextWrapped = true
+	elseif app == "dgt" then
+		pTitle.Text = "🪪 Mi DGT"
+		local sf = list(screen)
+		local perm = plr:GetAttribute("Permisos")
+		local pts = plr:GetAttribute("Licencia")
+		local info = "Titular: " .. plr.DisplayName .. "\nNº de expediente: " .. string.format("%08d", plr.UserId % 100000000)
+			.. "\nPermisos: " .. (if typeof(perm) == "string" and perm ~= "" then perm else "ninguno")
+			.. "\nPuntos: " .. tostring(pts or 12) .. (if plr:GetAttribute("Novel") then " (novel)" else "")
+			.. "\nTeórico: " .. (if plr:GetAttribute("Teorico") then "APROBADO ✅" else "pendiente")
+		local c = plr:GetAttribute("Cita")
+		if typeof(c) == "number" then
+			info ..= string.format("\n📅 Convocatoria: %02d:%02d (%s)", math.floor(c), math.floor((c % 1) * 60), tostring(plr:GetAttribute("CitaCls") or "B"))
+		end
+		local l1 = label(sf, info, UDim2.new(), UDim2.new(1, 0, 0, 130), Color3.fromRGB(16, 60, 130))
+		l1.TextWrapped = true
+		label(sf, "📋 Resultados de exámenes", UDim2.new(), UDim2.new(1, 0, 0, 24), Color3.fromRGB(40, 40, 52))
+		local h = plr:GetAttribute("DGTHist")
+		if typeof(h) == "string" and h ~= "" then
+			for _, line in string.split(h, "|") do
+				local r = label(sf, line, UDim2.new(), UDim2.new(1, 0, 0, 40), if string.find(line, "NO APTO") then Color3.fromRGB(160, 30, 40) else Color3.fromRGB(30, 120, 60))
+				r.TextWrapped = true
+			end
+		else
+			label(sf, "Aún no tienes resultados", UDim2.new(), UDim2.new(1, 0, 0, 30), Color3.fromRGB(90, 90, 100))
+		end
+	elseif app == "biz" then
+		pTitle.Text = "🏪 Empresas de Bahía Sol"
+		local sf = list(screen)
+		local bf = RS:FindFirstChild("Empresas")
+		local any = false
+		if bf then
+			for _, v in bf:GetChildren() do
+				if v:IsA("StringValue") then
+					any = true
+					local r = label(sf, v.Value, UDim2.new(), UDim2.new(1, 0, 0, 74), Color3.fromRGB(40, 30, 70))
+					r.TextWrapped = true
+				end
+			end
+		end
+		if not any then
+			label(sf, "Todavía no hay empresas. ¡Compra un local en la Galería Comercial y crea la tuya!", UDim2.new(), UDim2.new(1, 0, 0, 80), Color3.fromRGB(90, 90, 100)).TextWrapped = true
+		end
+		local tx = plr:GetAttribute("TaxiLog")
+		if typeof(tx) == "string" and tx ~= "" then
+			label(sf, "🚕 Mi coche taxi", UDim2.new(), UDim2.new(1, 0, 0, 24), Color3.fromRGB(200, 160, 0))
+			for _, line in string.split(tx, "|") do
+				label(sf, line, UDim2.new(), UDim2.new(1, 0, 0, 30), Color3.fromRGB(60, 50, 20)).TextWrapped = true
+			end
+		end
 	elseif app == "tv" then
 		pTitle.Text = "📺 TV Bahía Sol en directo"
 		local sf = list(screen)
+		button(sf, "📹 Ver las cámaras en directo", UDim2.new(), UDim2.new(1, 0, 0, 40), Color3.fromRGB(200, 16, 46), function()
+			phone.Visible = false
+			phoneEv:FireServer("open", false)
+			openCams()
+		end)
 		local n = label(sf, "🔴 EN DIRECTO · " .. hhmm() .. "\n" .. ((RS:FindFirstChild("News") :: StringValue?) and (RS :: any).News.Value or ""), UDim2.new(), UDim2.new(1, 0, 0, 180), Color3.fromRGB(10, 14, 30))
 		n.TextWrapped = true
 	end
 end
-for _, t in { { "🆘", "112" }, { "💬", "msg" }, { "📷", "cam" }, { "📻", "radio" }, { "📺", "tv" } } do
+for _, t in { { "🆘", "112" }, { "💬", "msg" }, { "📷", "cam" }, { "📻", "radio" }, { "📺", "tv" }, { "🪪", "dgt" }, { "🏪", "biz" } } do
 	button(tabs, t[1], UDim2.new(), UDim2.new(), Color3.fromRGB(40, 40, 52), function()
 		showApp(t[2])
 	end)
@@ -507,8 +570,8 @@ local examOpen = function(): boolean
 	return false
 end
 local function togglePhone()
-	if examOpen() then
-		toast("📝 Durante el examen no puedes usar el móvil")
+	if examOpen() or plr:GetAttribute("MovilApagado") then
+		toast("📵 Tu móvil está apagado en la mochila hasta que termines el examen")
 		return
 	end
 	phone.Visible = not phone.Visible
@@ -868,6 +931,9 @@ exArt.Position = UDim2.fromScale(0.5, 0.5)
 exArt.Size = UDim2.fromScale(0.86, 0.86)
 exArt.Parent = exImg
 local SignArt = require(Shared:WaitForChild("SignArt"))
+-- descripción de la imagen (lo que se ve, sin la respuesta)
+local exCap = label(exam, "", UDim2.new(0, 16, 0, 256), UDim2.new(0, 170, 0, 0), Color3.fromRGB(235, 238, 245), Color3.fromRGB(40, 40, 60))
+exCap.Visible = false
 -- todas las preguntas con el mismo tamaño de letra (no se escala con el texto)
 local exQ = label(exam, "", UDim2.new(0, 200, 0, 84), UDim2.new(1, -216, 0, 170), Color3.fromRGB(245, 247, 252), Color3.fromRGB(20, 20, 30))
 exQ.TextScaled = false
@@ -890,12 +956,16 @@ local function drawQ()
 		return
 	end
 	exQ.Text = "Pregunta " .. qi .. " de " .. #qs .. "\n\n" .. q[1]
+	if typeof(q[4]) == "table" then
+		exQ.Text ..= "\n\n🖼️ En la imagen: " .. SignArt.describe(q[4][1], q[4][2])
+	end
 	exArt:ClearAllChildren()
 	local img = q[4]
 	exImg.Visible = typeof(img) == "table"
 	if typeof(img) == "table" then
 		SignArt.draw(exArt, img[1], img[2])
 	end
+	exCap.Visible = false
 	for k, b in exBtns do
 		b.Text = string.char(64 + k) .. ")  " .. q[2][k]
 		b.BackgroundColor3 = if answers[qi] == k then Color3.fromRGB(31, 95, 191) else Color3.fromRGB(90, 96, 110)
@@ -931,17 +1001,14 @@ local submit = button(exam, "Entregar examen", UDim2.new(1, -236, 1, -52), UDim2
 			all = false
 		end
 	end
-	if os.clock() - exStart < 600 then
-		return
-	end
 	if not all then
 		toast("⚠️ Has dejado preguntas sin responder: cuentan como fallo")
 	end
 	examEv:FireServer("submit", answers)
 	exam.Visible = false
 end)
--- solo se puede finalizar a partir de los 10 minutos (sin molestar al resto de la sala)
-submit.Visible = false
+-- se puede entregar cuando quieras; de la sala se sale a partir del minuto 10
+submit.Visible = true
 -- explicación de las normas antes de empezar: hasta que no lo diga la examinadora no se puede empezar
 local brief = Instance.new("Frame")
 brief.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
@@ -979,10 +1046,9 @@ examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 		qi = 1
 		local info = if typeof(c) == "table" then c else {}
 		briefEnd = os.clock() + (info.brief or 15)
-		exStart = briefEnd
+		exStart = if info.practice then briefEnd - 600 else briefEnd
 		exEnd = briefEnd + (b or 900)
 		warned = false
-		submit.Visible = false
 		brief.Visible = true
 		exWho.Text = "👤 " .. plr.Name .. "  ·  " .. (info.test or "Teórico común") .. "  ·  " .. (info.cls or "Permiso B") .. "  ·  Puesto " .. tostring(info.desk or "-")
 		reveal = false
@@ -996,14 +1062,206 @@ examEv.OnClientEvent:Connect(function(kind: string, a: any, b: any, c: any)
 		drawQ()
 	elseif kind == "age" then
 		ageBox.Visible = true
+	elseif kind == "result" then
 		exam.Visible = false
 		toast(if a then "✅ APTO en el teórico (" .. b .. " fallos)" else "❌ NO APTO (" .. b .. " fallos)")
 	elseif kind == "cancel" then
 		exam.Visible = false
+	elseif kind == "counter" then
+		openCounter(a, b)
+	elseif kind == "slides" then
+		openSlides(a)
+	elseif kind == "practiceResult" then
+		exam.Visible = false
+		openReview(a, b, c)
 	elseif kind == "practical" then
 		toast(if a then "🪪 ¡APTO en el práctico!" else "❌ NO APTO en el práctico: " .. tostring(b))
 	end
 end)
+
+-- ---------------- mostrador de la Jefatura, diapositivas, revisión del test y cámaras en directo ----------------
+local function panel(title: string, w: number, h: number, col: Color3): (Frame, ScrollingFrame)
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(0, w, 0, h)
+	f.Position = UDim2.new(0.5, -w / 2, 0.5, -h / 2)
+	f.BackgroundColor3 = Color3.fromRGB(245, 247, 252)
+	f.ZIndex = 22
+	f.Parent = gui
+	corner(f, 14)
+	label(f, title, UDim2.new(0, 10, 0, 8), UDim2.new(1, -64, 0, 36), col)
+	button(f, "✕", UDim2.new(1, -48, 0, 8), UDim2.new(0, 38, 0, 36), RED, function()
+		f:Destroy()
+	end)
+	local sf = Instance.new("ScrollingFrame")
+	sf.BackgroundTransparency = 1
+	sf.Position = UDim2.new(0, 10, 0, 52)
+	sf.Size = UDim2.new(1, -20, 1, -62)
+	sf.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	sf.CanvasSize = UDim2.new()
+	sf.ScrollBarThickness = 6
+	sf.Parent = f
+	local l = Instance.new("UIListLayout")
+	l.Padding = UDim.new(0, 6)
+	l.Parent = sf
+	return f, sf
+end
+openCounter = function(perm: any, teorico: any)
+	local f, sf = panel("🏛️ Mostrador · ¿Qué examen quieres hacer?", 520, 470, Color3.fromRGB(16, 60, 130))
+	local t = label(sf, "👩‍💼 Funcionaria: «Buenos días. Elija el permiso. Le daré convocatoria para el próximo examen teórico (son cada media hora). Tiene sus permisos: " .. (if typeof(perm) == "string" and perm ~= "" then perm else "ninguno") .. (if teorico then ". Ya tiene el teórico aprobado: el práctico se hace fuera, en la autoescuela." else ".") .. "»", UDim2.new(), UDim2.new(1, -8, 0, 90), Color3.fromRGB(230, 236, 248), Color3.fromRGB(20, 20, 30))
+	t.TextWrapped = true
+	for _, c in { { "AM", "🛵 Ciclomotor (AM) · desde 16 años" }, { "A", "🏍️ Moto (A)" }, { "B", "🚗 Coche (B)" }, { "C", "🚚 Camión (C)" }, { "D", "🚌 Autobús (D)" }, { "P", "✈️ Piloto (P)" } } do
+		button(sf, "📝 Teórico · " .. c[2], UDim2.new(), UDim2.new(1, -8, 0, 40), Color3.fromRGB(31, 95, 191), function()
+			examEv:FireServer("cita", c[1])
+			f:Destroy()
+		end)
+	end
+	button(sf, "🚗 Examen práctico: pagar la tasa fuera, en los postes de la autoescuela", UDim2.new(), UDim2.new(1, -8, 0, 40), Color3.fromRGB(42, 157, 85), function()
+		toast("🚗 Sal de la Jefatura: los postes azules «PERMISO …» están en la explanada, con los 5 examinadores")
+		f:Destroy()
+	end)
+end
+openSlides = function(slides: any)
+	if typeof(slides) ~= "table" then
+		return
+	end
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(0, 720, 0, 420)
+	f.Position = UDim2.new(0.5, -360, 0.5, -210)
+	f.BackgroundColor3 = Color3.fromRGB(20, 40, 90)
+	f.ZIndex = 22
+	f.Parent = gui
+	corner(f, 12)
+	local i = 1
+	local head = label(f, "", UDim2.new(0, 12, 0, 10), UDim2.new(1, -70, 0, 34), Color3.fromRGB(31, 95, 191))
+	local body = label(f, "", UDim2.new(0, 30, 0, 60), UDim2.new(1, -60, 1, -130), Color3.fromRGB(250, 250, 250), Color3.fromRGB(20, 30, 60))
+	body.TextWrapped = true
+	local art = Instance.new("Frame")
+	art.BackgroundTransparency = 1
+	art.Position = UDim2.new(0, 40, 0, 80)
+	art.Size = UDim2.new(0, 200, 0, 200)
+	art.ZIndex = 23
+	art.Parent = f
+	local function show()
+		head.Text = "📽️ Autoescuela Bahía Sol · Diapositiva " .. i .. " de " .. #slides
+		local sl = slides[i]
+		art:ClearAllChildren()
+		if typeof(sl) == "table" then
+			body.Text = sl[1]
+			if sl[2] then
+				SignArt.draw(art, sl[2], sl[3])
+				for _, d in art:GetDescendants() do
+					if d:IsA("GuiObject") then
+						d.ZIndex += 23
+					end
+				end
+				body.Position = UDim2.new(0, 260, 0, 60)
+				body.Size = UDim2.new(1, -290, 1, -130)
+			else
+				body.Position = UDim2.new(0, 30, 0, 60)
+				body.Size = UDim2.new(1, -60, 1, -130)
+			end
+		else
+			body.Text = tostring(sl)
+		end
+	end
+	button(f, "✕", UDim2.new(1, -52, 0, 10), UDim2.new(0, 40, 0, 34), RED, function()
+		f:Destroy()
+	end)
+	button(f, "◀ Anterior", UDim2.new(0, 30, 1, -58), UDim2.new(0, 160, 0, 44), Color3.fromRGB(60, 64, 80), function()
+		i = math.max(1, i - 1)
+		show()
+	end)
+	button(f, "Siguiente ▶", UDim2.new(1, -190, 1, -58), UDim2.new(0, 160, 0, 44), Color3.fromRGB(42, 157, 85), function()
+		i = math.min(#slides, i + 1)
+		show()
+	end)
+	button(f, "📝 Hacer un test", UDim2.new(0.5, -90, 1, -58), UDim2.new(0, 180, 0, 44), Color3.fromRGB(31, 95, 191), function()
+		f:Destroy()
+		examEv:FireServer("practice")
+	end)
+	show()
+end
+openReview = function(ok: any, wrong: any, review: any)
+	local _, sf = panel((if ok then "✅ APTO" else "❌ NO APTO") .. " · Test de práctica · " .. tostring(wrong) .. " fallos", 620, 460, if ok then Color3.fromRGB(42, 157, 85) else RED)
+	if typeof(review) ~= "table" or #review == 0 then
+		label(sf, "¡Perfecto, sin fallos! 🎉", UDim2.new(), UDim2.new(1, -8, 0, 40), Color3.fromRGB(42, 157, 85))
+	else
+		for _, r in review do
+			local l = label(sf, "Pregunta " .. tostring(r[1]) .. ": " .. tostring(r[2]) .. "\n✔ Correcta: " .. tostring(r[3]) .. "\n✘ Tu respuesta: " .. tostring(r[4]), UDim2.new(), UDim2.new(1, -8, 0, 96), Color3.fromRGB(235, 238, 245), Color3.fromRGB(20, 20, 30))
+			l.TextWrapped = true
+			l.TextScaled = false
+			l.TextSize = 15
+			l.TextXAlignment = Enum.TextXAlignment.Left
+		end
+	end
+	button(sf, "🔁 Hacer otro test", UDim2.new(), UDim2.new(1, -8, 0, 40), Color3.fromRGB(31, 95, 191), function()
+		examEv:FireServer("practice")
+		local p = sf.Parent
+		if p then
+			p:Destroy()
+		end
+	end)
+end
+-- cámaras en directo (centro de control y tele)
+local camBar = Instance.new("Frame")
+camBar.Size = UDim2.new(0, 620, 0, 56)
+camBar.Position = UDim2.new(0.5, -310, 0, 60)
+camBar.BackgroundColor3 = Color3.fromRGB(10, 10, 16)
+camBar.Visible = false
+camBar.ZIndex = 24
+camBar.Parent = gui
+corner(camBar, 10)
+local camName = label(camBar, "", UDim2.new(0, 70, 0, 8), UDim2.new(1, -230, 0, 40), Color3.fromRGB(10, 10, 16), Color3.fromRGB(255, 255, 255))
+local camI = 1
+local function camList(): { CFrameValue }
+	local f = RS:FindFirstChild("Camaras")
+	local out = {}
+	if f then
+		for _, v in f:GetChildren() do
+			if v:IsA("CFrameValue") then
+				table.insert(out, v)
+			end
+		end
+	end
+	table.sort(out, function(a, b)
+		return a.Name < b.Name
+	end)
+	return out
+end
+local function showCam()
+	local l = camList()
+	if #l == 0 then
+		return
+	end
+	camI = (camI - 1) % #l + 1
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Scriptable
+	cam.CFrame = l[camI].Value
+	camName.Text = "🔴 EN DIRECTO · " .. l[camI].Name
+end
+button(camBar, "◀", UDim2.new(0, 8, 0, 8), UDim2.new(0, 54, 0, 40), Color3.fromRGB(60, 64, 80), function()
+	camI -= 1
+	showCam()
+end)
+button(camBar, "▶", UDim2.new(1, -154, 0, 8), UDim2.new(0, 54, 0, 40), Color3.fromRGB(60, 64, 80), function()
+	camI += 1
+	showCam()
+end)
+button(camBar, "Salir", UDim2.new(1, -92, 0, 8), UDim2.new(0, 84, 0, 40), RED, function()
+	camBar.Visible = false
+	local cam = workspace.CurrentCamera
+	cam.CameraType = Enum.CameraType.Custom
+end)
+openCams = function()
+	camBar.Visible = true
+	showCam()
+end
+local camEv = RS:WaitForChild("VerCamaras", 10) :: RemoteEvent?
+if camEv then
+	camEv.OnClientEvent:Connect(function()
+		openCams()
+	end)
+end
 
 -- ---------------- lluvia y tormenta ----------------
 local rainPart = Instance.new("Part")
@@ -1062,7 +1320,7 @@ UIS.InputBegan:Connect(function(i, gp)
 		camI = camI % #camModes + 1
 		applyCam()
 	elseif seatNow then
-		local map = { [Enum.KeyCode.Q] = "indL", [Enum.KeyCode.E] = "indR", [Enum.KeyCode.Z] = "hazard", [Enum.KeyCode.L] = "light", [Enum.KeyCode.B] = "belt", [Enum.KeyCode.G] = "horn", [Enum.KeyCode.F] = "siren", [Enum.KeyCode.C] = "cruise" }
+		local map = { [Enum.KeyCode.Q] = "indL", [Enum.KeyCode.E] = "indR", [Enum.KeyCode.Z] = "hazard", [Enum.KeyCode.L] = "light", [Enum.KeyCode.B] = "belt", [Enum.KeyCode.G] = "horn", [Enum.KeyCode.F] = "siren", [Enum.KeyCode.C] = "cruise", [Enum.KeyCode.J] = "auto" }
 		if map[k] then
 			veh:FireServer(map[k])
 		elseif k == Enum.KeyCode.R then
@@ -1155,12 +1413,14 @@ RunService.RenderStepped:Connect(function(dt)
 			exHead.Text = "JEFATURA PROVINCIAL DE TRÁFICO · Instrucciones del examen"
 			briefT.Text = "👩‍💼 Examinadora:\n\n"
 				.. "• Apaguen el móvil y el reloj inteligente y guárdenlos en la mochila.\n"
-				.. "• No se puede hablar ni salir de la sala hasta los 10 primeros minutos.\n"
+				.. "• Pueden entregar el examen cuando terminen, pero no se puede salir de la sala hasta el minuto 10.\n"
 				.. "• Son 30 preguntas con 3 respuestas; solo una es correcta. Apto con 3 fallos como máximo.\n"
-				.. "• Tienen 15 minutos. A partir del minuto 10 pueden finalizar y salir sin molestar.\n\n"
+				.. "• Tienen 15 minutos. Si alguna imagen no se ve bien, debajo de la pregunta se describe lo que aparece.\n\n"
 				.. string.format("No empiecen hasta que se lo indique…  %d", math.ceil(bl))
 		end
-		submit.Visible = os.clock() - exStart >= 600
+		local inside = exStart + 600 - os.clock()
+		submit.Visible = bl <= 0
+		submit.Text = if inside > 0 then string.format("Entregar (salida en %d:%02d)", math.floor(inside / 60), math.floor(inside % 60)) else "Entregar y salir"
 		if left < 120 and not warned then
 			warned = true
 			toast("⏰ Quedan 2 minutos de examen")

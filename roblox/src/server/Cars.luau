@@ -66,6 +66,7 @@ local SPEC = {
 -- vehículos de emergencia con sirena
 local SIREN = { police = true, fire = true, guardia = true, ambulance = true, swat = true }
 Cars.SIREN = SIREN
+Cars.autopilot = nil :: ((any, number, number, number, Player) -> (number, number))?
 Cars.inputs = {} :: { [Player]: { thr: number, steer: number, t: number } }
 function Cars.input(plr: Player): (number, number)
 	local inp = Cars.inputs[plr]
@@ -752,6 +753,9 @@ function Cars.update(dt: number)
 					end
 				end
 			end
+		end
+		if c.auto and driver and Cars.autopilot then
+			thr, steer = Cars.autopilot(c, dt, thr, steer, driver)
 		end
 		thr, steer = Drive.step(c, dt, thr, steer, driver, T)
 		if thr > 0 then

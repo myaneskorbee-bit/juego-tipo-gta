@@ -26,6 +26,9 @@ local function phase(t: number): (string, string)
 	return ns, ew
 end
 Traffic.phase = phase
+function Traffic.now(): number
+	return T
+end
 
 local lamps = {} :: { { axis: string, r: BasePart, y: BasePart, g: BasePart } }
 local lastPhase = ""

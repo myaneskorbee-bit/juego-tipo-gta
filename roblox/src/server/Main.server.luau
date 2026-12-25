@@ -21,6 +21,7 @@ local Police = require(script.Parent:WaitForChild("Police"))
 local Custom = require(script.Parent:WaitForChild("Custom"))
 local Drive = require(script.Parent:WaitForChild("Drive"))
 local Xmas = require(script.Parent:WaitForChild("Xmas"))
+local Auto = require(script.Parent:WaitForChild("Auto"))
 local B = require(script.Parent:WaitForChild("Build"))
 
 math.randomseed(2024)
@@ -40,6 +41,10 @@ Shop.build()
 World.say = Jobs.say
 -- tus edificios reales (ServerStorage/EdificiosReales) sustituyen a las fachadas generadas
 Custom.buildings()
+-- piloto automático
+Auto.init(World, Traffic)
+Auto.say = Jobs.say
+Cars.autopilot = Auto.step
 -- Navidad, Nochevieja y Reyes
 Xmas.say = Jobs.say
 Xmas.pay = Jobs.pay

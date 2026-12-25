@@ -186,6 +186,212 @@ local DANGER: { [string]: string } = {
 }
 
 
+-- ---------------- situaciones de tráfico vistas desde arriba (preguntas del examen) ----------------
+local GRASS, ROAD, LINE = rgb(96, 160, 80), rgb(70, 72, 78), rgb(245, 245, 245)
+local function topCar(g: Instance, x: number, y: number, rot: number, col: Color3, s: number?)
+	local k = s or 1
+	local c = frame(g, x, y, 0.08 * k, 0.14 * k, col, 6, 0.25, rot)
+	frame(c, 0.5, 0.3, 0.8, 0.22, rgb(170, 210, 240), 7, 0.2)
+	frame(c, 0.5, 0.82, 0.8, 0.12, rgb(170, 210, 240), 7, 0.2)
+	return c
+end
+local function arrow(g: Instance, x: number, y: number, ch: string, col: Color3?)
+	text(g, ch, x, y, 0.16, 0.16, col or rgb(255, 210, 0), 9)
+end
+local function you(g: Instance, x: number, y: number, rot: number)
+	topCar(g, x, y, rot, rgb(31, 95, 191))
+	text(g, "TÚ", x, y + 0.1, 0.1, 0.06, WHITE, 10)
+end
+local function dashes(g: Instance, x: number, y0: number, y1: number, vertical: boolean, solid: boolean?)
+	if solid then
+		if vertical then
+			frame(g, x, (y0 + y1) / 2, 0.012, y1 - y0, LINE, 3)
+		else
+			frame(g, (y0 + y1) / 2, x, y1 - y0, 0.012, LINE, 3)
+		end
+		return
+	end
+	local n = 7
+	for k = 0, n - 1 do
+		local t = y0 + (k + 0.5) * (y1 - y0) / n
+		if vertical then
+			frame(g, x, t, 0.012, (y1 - y0) / n * 0.5, LINE, 3)
+		else
+			frame(g, t, x, (y1 - y0) / n * 0.5, 0.012, LINE, 3)
+		end
+	end
+end
+local SIT: { [string]: (Instance) -> () } = {}
+SIT["SIT-glorieta"] = function(g)
+	frame(g, 0.5, 0.5, 0.3, 1, ROAD, 2)
+	frame(g, 0.5, 0.5, 1, 0.3, ROAD, 2)
+	frame(g, 0.5, 0.5, 0.78, 0.78, ROAD, 3, 0.5)
+	frame(g, 0.5, 0.5, 0.36, 0.36, GRASS, 4, 0.5)
+	topCar(g, 0.5, 0.2, 90, rgb(200, 30, 40))
+	arrow(g, 0.72, 0.24, "↻")
+	you(g, 0.42, 0.9, 0)
+end
+SIT["SIT-cruce"] = function(g)
+	frame(g, 0.5, 0.5, 0.3, 1, ROAD, 2)
+	frame(g, 0.5, 0.5, 1, 0.3, ROAD, 2)
+	you(g, 0.57, 0.85, 0)
+	topCar(g, 0.88, 0.43, 90, rgb(220, 140, 20))
+	arrow(g, 0.74, 0.3, "←")
+	arrow(g, 0.57, 0.66, "↑")
+end
+SIT["SIT-peatones"] = function(g)
+	frame(g, 0.5, 0.5, 0.5, 1, ROAD, 2)
+	for k = 0, 5 do
+		frame(g, 0.29 + k * 0.084, 0.38, 0.05, 0.12, LINE, 3)
+	end
+	text(g, "🚶", 0.36, 0.38, 0.12, 0.12, BLACK, 8)
+	you(g, 0.62, 0.78, 0)
+	arrow(g, 0.62, 0.58, "↑")
+end
+SIT["SIT-continua"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true, true)
+	topCar(g, 0.62, 0.38, 0, rgb(120, 120, 130))
+	you(g, 0.62, 0.78, 0)
+	arrow(g, 0.42, 0.55, "↖", rgb(255, 80, 80))
+end
+SIT["SIT-incorporacion"] = function(g)
+	frame(g, 0.4, 0.5, 0.5, 1, ROAD, 2)
+	dashes(g, 0.4, 0, 1, true)
+	frame(g, 0.72, 0.65, 0.16, 0.7, ROAD, 2)
+	dashes(g, 0.645, 0.3, 1, true)
+	topCar(g, 0.52, 0.42, 0, rgb(200, 30, 40))
+	you(g, 0.72, 0.8, 0)
+	arrow(g, 0.66, 0.5, "↖")
+	text(g, "AUTOVÍA", 0.25, 0.08, 0.3, 0.07, WHITE, 9)
+end
+SIT["SIT-ambar"] = function(g)
+	frame(g, 0.5, 0.5, 0.4, 1, ROAD, 2)
+	frame(g, 0.5, 0.35, 0.4, 0.015, LINE, 3)
+	local s = frame(g, 0.82, 0.25, 0.12, 0.34, BLACK, 5, 0.2)
+	frame(s, 0.5, 0.18, 0.7, 0.24, rgb(60, 20, 20), 6, 0.5)
+	frame(s, 0.5, 0.5, 0.7, 0.24, rgb(255, 180, 0), 6, 0.5)
+	frame(s, 0.5, 0.82, 0.7, 0.24, rgb(20, 60, 20), 6, 0.5)
+	you(g, 0.5, 0.75, 0)
+end
+SIT["SIT-ciclista"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true)
+	text(g, "🚴", 0.7, 0.4, 0.12, 0.12, BLACK, 8)
+	you(g, 0.66, 0.82, 0)
+	arrow(g, 0.46, 0.55, "↖")
+	text(g, "1,5 m", 0.56, 0.24, 0.16, 0.07, WHITE, 9)
+end
+SIT["SIT-niebla"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true)
+	you(g, 0.62, 0.78, 0)
+	frame(g, 0.5, 0.35, 1, 0.7, rgb(230, 230, 235), 8).BackgroundTransparency = 0.25
+	text(g, "NIEBLA", 0.5, 0.3, 0.4, 0.1, rgb(90, 90, 100), 9)
+end
+SIT["SIT-emergencia"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true)
+	you(g, 0.62, 0.42, 0)
+	topCar(g, 0.62, 0.84, 0, WHITE)
+	text(g, "🚑", 0.62, 0.84, 0.1, 0.1, BLACK, 9)
+	arrow(g, 0.74, 0.3, "↗")
+end
+SIT["SIT-stop"] = function(g)
+	frame(g, 0.5, 0.5, 0.3, 1, ROAD, 2)
+	frame(g, 0.5, 0.5, 1, 0.3, ROAD, 2)
+	frame(g, 0.575, 0.68, 0.15, 0.025, LINE, 3)
+	text(g, "STOP", 0.575, 0.74, 0.14, 0.05, LINE, 4)
+	you(g, 0.575, 0.86, 0)
+	topCar(g, 0.15, 0.57, 90, rgb(40, 150, 70))
+	arrow(g, 0.3, 0.57, "→")
+end
+SIT["SIT-autobus"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true)
+	frame(g, 0.66, 0.38, 0.12, 0.3, rgb(240, 190, 30), 6, 0.1)
+	text(g, "BUS", 0.66, 0.38, 0.1, 0.06, BLACK, 7)
+	arrow(g, 0.58, 0.24, "↖")
+	you(g, 0.66, 0.84, 0)
+	text(g, "⏏", 0.84, 0.38, 0.08, 0.08, WHITE, 8)
+end
+SIT["SIT-adelanto"] = function(g)
+	frame(g, 0.5, 0.5, 0.56, 1, ROAD, 2)
+	dashes(g, 0.5, 0, 1, true)
+	you(g, 0.62, 0.4, 0)
+	topCar(g, 0.38, 0.62, 0, rgb(200, 30, 40))
+	arrow(g, 0.38, 0.42, "↗")
+end
+SIT["SIT-curva"] = function(g)
+	frame(g, 0.5, 0.75, 0.3, 0.5, ROAD, 2)
+	frame(g, 0.75, 0.35, 0.5, 0.3, ROAD, 2)
+	frame(g, 0.5, 0.35, 0.3, 0.3, ROAD, 2, 0.6)
+	you(g, 0.57, 0.85, 0)
+	topCar(g, 0.8, 0.29, 90, rgb(130, 60, 160))
+	text(g, "40", 0.2, 0.3, 0.14, 0.14, BLACK, 9)
+end
+SignArt.SIT = SIT
+
+-- descripción de lo que se ve en la imagen (sin decir lo que significa), por si no se ve bien
+local DESC: { [string]: string } = {
+	["R-1"] = "Señal triangular con el vértice hacia abajo, borde rojo y fondo blanco, sin dibujo",
+	["R-2"] = "Señal octogonal roja con la palabra STOP en blanco",
+	["R-101"] = "Señal redonda roja con una franja blanca horizontal en el centro",
+	["R-301"] = "Señal redonda de borde rojo y fondo blanco con el número %s",
+	["R-305"] = "Señal redonda de borde rojo con dos coches de frente, uno rojo y otro negro",
+	["R-307"] = "Señal redonda azul con borde rojo y dos franjas rojas cruzadas en aspa",
+	["R-308"] = "Señal redonda azul con borde rojo y una franja roja diagonal",
+	["R-400"] = "Señal redonda azul con una flecha blanca",
+	["R-402"] = "Señal redonda azul con tres flechas blancas en círculo",
+	["R-500"] = "Señal redonda blanca con borde gris y varias rayas negras diagonales",
+	["R-501"] = "Señal redonda blanca con el número %s en gris, tachado con una raya negra diagonal",
+	["S-1"] = "Señal cuadrada azul con un puente y dos calzadas separadas en perspectiva (%s)",
+	["S-1a"] = "Señal cuadrada azul con dos calzadas separadas en perspectiva (%s)",
+	["S-2"] = "Señal cuadrada azul con dos calzadas en perspectiva, tachada con una franja roja (%s)",
+	["S-13"] = "Señal cuadrada azul con una persona caminando sobre unas franjas",
+	["S-17"] = "Señal cuadrada azul con una letra P blanca",
+	["S-28"] = "Señal cuadrada azul con una casa, un balón y una persona",
+	["S-500"] = "Cartel rectangular blanco con borde negro y el nombre «%s»",
+	["S-510"] = "Cartel rectangular blanco con el nombre «%s» tachado con una franja roja",
+	["P-1"] = "Triángulo de borde rojo con una cruz en el centro",
+	["P-3"] = "Triángulo de borde rojo con un semáforo dibujado",
+	["P-4"] = "Triángulo de borde rojo con flechas en círculo",
+	["P-7"] = "Triángulo de borde rojo con una valla con barrotes",
+	["P-8"] = "Triángulo de borde rojo con una locomotora",
+	["P-13a"] = "Triángulo de borde rojo con una flecha que gira a la izquierda",
+	["P-13b"] = "Triángulo de borde rojo con una flecha que gira a la derecha",
+	["P-18"] = "Triángulo de borde rojo con una valla de obras",
+	["P-20"] = "Triángulo de borde rojo con una persona caminando",
+	["P-21"] = "Triángulo de borde rojo con dos niños corriendo",
+	["P-22"] = "Triángulo de borde rojo con una bicicleta",
+	["P-23"] = "Triángulo de borde rojo con una vaca",
+	["P-24"] = "Triángulo de borde rojo con un ciervo",
+	["P-50"] = "Triángulo de borde rojo con un signo de exclamación",
+	["SIT-glorieta"] = "Vista desde arriba: una glorieta; un coche rojo ya circula dentro y tú (azul) vas a entrar",
+	["SIT-cruce"] = "Vista desde arriba: cruce sin señales; tú (azul) vas recto y un coche naranja llega por tu derecha",
+	["SIT-peatones"] = "Vista desde arriba: paso de peatones con una persona cruzando delante de ti (azul)",
+	["SIT-continua"] = "Vista desde arriba: carretera con línea central continua y un coche gris delante de ti (azul)",
+	["SIT-incorporacion"] = "Vista desde arriba: tú (azul) en el carril de aceleración y un coche rojo por la autovía",
+	["SIT-ambar"] = "Vista desde arriba: tú (azul) llegando a un semáforo con la luz ámbar encendida",
+	["SIT-ciclista"] = "Vista desde arriba: un ciclista delante de ti (azul) y una flecha para adelantarle",
+	["SIT-niebla"] = "Vista desde arriba: carretera cubierta de niebla espesa y tú (azul) circulando",
+	["SIT-emergencia"] = "Vista desde arriba: una ambulancia justo detrás de ti (azul)",
+	["SIT-stop"] = "Vista desde arriba: tú (azul) ante una línea con la palabra STOP y un coche verde por la izquierda",
+	["SIT-autobus"] = "Vista desde arriba: un autobús parado en su parada delante de ti (azul), con el intermitente puesto",
+	["SIT-adelanto"] = "Vista desde arriba: un coche rojo te adelanta por la izquierda",
+	["SIT-curva"] = "Vista desde arriba: curva cerrada a la derecha, con un cartel de 40 antes de ella",
+}
+function SignArt.describe(code: string, arg: any?): string
+	local d = DESC[code]
+	if not d then
+		return "Imagen de una señal de tráfico"
+	end
+	if string.find(d, "%%s") then
+		return string.format(d, tostring(arg or ""))
+	end
+	return d
+end
+
 SignArt.frame = frame
 SignArt.text = text
 SignArt.DRAW = DRAW
@@ -209,6 +415,11 @@ end
 
 -- dibuja cualquier señal en un marco 2D (los triángulos con franjas horizontales)
 function SignArt.draw(g: Instance, code: string, arg: any?)
+	if SIT[code] then
+		frame(g, 0.5, 0.5, 1, 1, GRASS, 1, 0.05)
+		SIT[code](g)
+		return
+	end
 	if SignArt.isTriangle(code) then
 		local down = code == "R-1"
 		local N = 28

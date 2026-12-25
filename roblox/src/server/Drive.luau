@@ -219,6 +219,10 @@ function Drive.command(v: any, what: string, arg: any)
 		v.ind = if v.ind == 2 then 0 else 2
 	elseif what == "belt" then
 		v.belt = not v.belt
+	elseif what == "auto" then
+		-- piloto automático: sigue el carril, para en los semáforos y gira en los cruces (o hacia tu destino)
+		v.auto = not v.auto
+		v.autoDir = nil
 	elseif what == "cruise" then
 		v.cruise = if v.cruise > 0 or math.abs(v.speed) < 15 then 0 else v.speed
 	elseif what == "adas" and typeof(arg) == "string" and v.adas[arg] ~= nil then
@@ -526,6 +530,7 @@ function Drive.step(v: any, dt: number, thr: number, steer: number, driver: Play
 	seat:SetAttribute("Cruise", if v.cruise > 0 then math.floor(v.cruise * Config.KMH) else 0)
 	seat:SetAttribute("Limit", if limit < 900 then limit else 0)
 	seat:SetAttribute("Road", road)
+	seat:SetAttribute("Auto", v.auto == true)
 	seat:SetAttribute("Warn", warn)
 	local on = {}
 	for k, val in v.adas do

@@ -88,4 +88,18 @@ return {
 	{ "Esta señal advierte del peligro por…", { "Animales domésticos sueltos", "Un parque ganadero", "Un mercado" }, 1, { "P-23" } },
 	{ "Esta señal indica…", { "Fin de todas las prohibiciones indicadas anteriormente", "Prohibido circular", "Fin de autovía" }, 1, { "R-500" } },
 	{ "¿Qué indica esta señal?", { "Zona de estacionamiento", "Parada de autobús", "Prohibido aparcar" }, 1, { "S-17" } },
+	-- situaciones de tráfico (dibujo desde arriba; el coche azul eres tú)
+	{ "En esta glorieta, ¿quién tiene preferencia?", { "El vehículo que ya circula por la glorieta", "Tú, porque entras por la derecha", "El más grande" }, 1, { "SIT-glorieta" } },
+	{ "En este cruce sin señales, ¿quién debe pasar primero?", { "Tú, porque vas recto", "El vehículo que se acerca por tu derecha", "El que llegue más rápido" }, 2, { "SIT-cruce" } },
+	{ "Un peatón está cruzando por el paso de peatones. Debes…", { "Pitar para que se dé prisa", "Detenerte y dejarle pasar", "Pasar por detrás de él" }, 2, { "SIT-peatones" } },
+	{ "¿Puedes adelantar al vehículo de delante en esta situación?", { "Sí, si no viene nadie", "No: la línea continua prohíbe cruzarla", "Sí, tocando el claxon" }, 2, { "SIT-continua" } },
+	{ "Te incorporas a la autovía por el carril de aceleración. Debes…", { "Parar al final del carril", "Adaptar la velocidad y ceder el paso a quienes circulan por la autovía", "Entrar sin mirar: tienes preferencia" }, 2, { "SIT-incorporacion" } },
+	{ "El semáforo se pone en ámbar fijo cuando llegas. Debes…", { "Acelerar para pasar", "Detenerte, salvo que no puedas hacerlo con seguridad", "Pasar siempre" }, 2, { "SIT-ambar" } },
+	{ "Para adelantar a este ciclista debes dejar una separación lateral mínima de…", { "0,5 metros", "1 metro", "1,5 metros" }, 3, { "SIT-ciclista" } },
+	{ "Con esta niebla tan densa debes encender…", { "Solo las luces de posición", "El alumbrado de cruce y la luz antiniebla trasera", "Las luces de carretera" }, 2, { "SIT-niebla" } },
+	{ "Una ambulancia con sirena se acerca por detrás. ¿Qué haces?", { "Acelerar", "Apartarte a la derecha y facilitarle el paso", "Frenar en seco en el carril" }, 2, { "SIT-emergencia" } },
+	{ "En esta intersección con STOP, debes…", { "Reducir y pasar si no viene nadie", "Detenerte por completo en la línea y ceder el paso", "Pitar y pasar" }, 2, { "SIT-stop" } },
+	{ "En ciudad, el autobús indica que sale de la parada. Debes…", { "Adelantarle rápido", "Facilitarle la salida si puedes hacerlo sin peligro", "Pitarle" }, 2, { "SIT-autobus" } },
+	{ "El vehículo rojo te está adelantando. Tú debes…", { "Acelerar para que no pase", "Mantener o reducir la velocidad y no estorbarle", "Moverte a la izquierda" }, 2, { "SIT-adelanto" } },
+	{ "Antes de esta curva cerrada, lo correcto es…", { "Frenar dentro de la curva", "Reducir la velocidad antes de entrar en la curva", "Acelerar en la curva" }, 2, { "SIT-curva" } },
 }
